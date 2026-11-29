@@ -579,8 +579,8 @@ class ApplyController extends Controller
 
 
         if ($cancel == "cancel") {
-            $applys = Apply::where("course_id", $course_id)->where("member_id", $member_id)->get();
-            foreach ($applys as $apply) {
+            $applies = Apply::where("course_id", $course_id)->where("member_id", $member_id)->get();
+            foreach ($applies as $apply) {
                 $apply->cancel = 1;
                 $apply->state = "ยกเลิกสมัคร";
                 $apply->cancel_at = Carbon::now();
@@ -608,9 +608,9 @@ class ApplyController extends Controller
             return redirect()->route('profile')->withErrors('The Apply is not found.');
         }
 
-        $applys = Apply::where("course_id", $apply->course_id)->where("member_id", $member_id)->get();
+        $applies = Apply::where("course_id", $apply->course_id)->where("member_id", $member_id)->get();
 
-        foreach ($applys as $apply) {
+        foreach ($applies as $apply) {
             $apply->cancel = 1;
             $apply->state = "ยกเลิกสมัคร";
             $apply->cancel_at = Carbon::now();
