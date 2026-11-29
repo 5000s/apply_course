@@ -42,7 +42,7 @@
                             <th class="text-center">{{ __('messages.course_date') }}</th>
                             <th class="text-center">{{ __('messages.application') }}</th>
                             <th class="text-center">{{ $isEn ? 'Role' : 'บทบาท' }}</th>
-                            <th class="text-center">{{ __('messages.cancle') }}</th>
+                            <th class="text-center">{{ __('messages.cancel') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -104,7 +104,7 @@
                                         <button type="button" class="btn btn-primary btn-sm btn-cancel-course"
                                             data-bs-toggle="modal" data-bs-target="#cancelModal"
                                             data-href="{{ route('courses.cancelbyuser', [$member_id, 'apply_id' => $apply->apply_id]) }}">
-                                            {{ __('messages.cancle') }}
+                                            {{ __('messages.cancel') }}
                                         </button>
                                     @endif
                                 </td>
