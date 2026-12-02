@@ -1,6 +1,6 @@
 {{-- resources/views/apply/partials/rules.blade.php --}}
 {{-- กฎระเบียบและข้อบังคับ: ต้องติ๊กยอมรับก่อน จึงจะแสดงฟอร์มค้นหาชื่อเพื่อสมัคร (#applyFormWrap) --}}
-{{-- ตัวแปรที่ใช้: $course, $lang, $vm['is_vipassana'], $rulesAccepted --}}
+{{-- ตัวแปรที่ใช้: $course, $lang, $vm['is_vipassana'], $rulesAccepted, $rule_images (รูปกฎตามชนิดคอร์ส) --}}
 @php
     $rulesText = [
         'th' => [
@@ -71,6 +71,39 @@
                 font-weight: 600;
             }
 
+            .rules-images {
+                display: grid;
+                gap: 1rem;
+                justify-items: center;
+            }
+
+            .rules-images a {
+                display: block;
+                width: 100%;
+                max-width: 600px;
+                border-radius: .75rem;
+                overflow: hidden;
+                box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .12);
+                transition: transform .15s ease, box-shadow .15s ease;
+            }
+
+            .rules-images a:hover,
+            .rules-images a:focus-visible {
+                transform: translateY(-2px);
+                box-shadow: 0 .5rem 1.25rem rgba(0, 0, 0, .18);
+            }
+
+            .rules-images a:focus-visible {
+                outline: 3px solid #c9a750;
+                outline-offset: 2px;
+            }
+
+            .rules-images img {
+                display: block;
+                width: 100%;
+                height: auto;
+            }
+
             .rules-accept {
                 display: flex;
                 align-items: flex-start;
@@ -108,6 +141,19 @@
         @endif
     </div>
     <div class="card-body">
+        {{-- รูปกฎระเบียบตามชนิดคอร์ส: กดที่รูปเพื่อเปิดภาพเต็ม (ซูมอ่านบนมือถือได้) --}}
+        @if (!empty($rule_images))
+            <div class="rules-images mb-4">
+                @foreach ($rule_images as $ruleImage)
+                    <a href="{{ $ruleImage['url'] }}" target="_blank" rel="noopener">
+                        <img src="{{ $ruleImage['url'] }}" alt="{{ $ruleImage['alt'] }}"
+                            @if ($ruleImage['width']) width="{{ $ruleImage['width'] }}" height="{{ $ruleImage['height'] }}" @endif
+                            loading="{{ $loop->first ? 'eager' : 'lazy' }}" decoding="async">
+                    </a>
+                @endforeach
+            </div>
+        @endif
+
         <ol class="rules-list fs-5 mb-4">
             @foreach ($rulesList as $rule)
                 <li>{!! $rule !!}</li>

@@ -147,21 +147,28 @@ class ApplyNotifier
     }
 
     /**
-     * รูปกฎระเบียบที่ฝังท้ายอีเมลสมัครคอร์ส (ไฟล์อยู่ที่ public/images/rules, ฝังด้วย Content-ID)
+     * รูปกฎระเบียบตามชนิดคอร์ส (ไฟล์อยู่ที่ public/images/rules)
+     * ใช้ทั้งท้ายอีเมลสมัครคอร์ส (src = cid: ฝังด้วย Content-ID) และหน้าสมัคร apply.direct (url)
      * วิปัสสนา (> 6 วัน) = กฎวิปัสสนา, คอร์ส 1 วัน = กฎทั่วไป + การแต่งกายคอร์ส 1 วัน, นอกนั้น = กฎทั่วไป
      *
-     * @return array<int, array{cid: string, path: string, src: string, alt: string}>
+     * @return array<int, array{cid: string, path: string, src: string, url: string, alt: string, width: ?int, height: ?int}>
      */
     public function ruleImages(Course $course): array
     {
         $image = function (string $file, string $alt) {
             $cid = pathinfo($file, PATHINFO_FILENAME) . '@bodhidhammayan';
+            $path = public_path("images/rules/{$file}");
+            // ขนาดจริงของรูป ใส่ width/height ในหน้าเว็บกันหน้ากระโดดตอนโหลด
+            $size = is_file($path) ? getimagesize($path) : false;
 
             return [
                 'cid' => $cid,
-                'path' => public_path("images/rules/{$file}"),
+                'path' => $path,
                 'src' => "cid:{$cid}",
+                'url' => asset("images/rules/{$file}"),
                 'alt' => $alt,
+                'width' => $size ? $size[0] : null,
+                'height' => $size ? $size[1] : null,
             ];
         };
 
