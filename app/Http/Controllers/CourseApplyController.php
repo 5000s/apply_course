@@ -924,7 +924,10 @@ class CourseApplyController extends Controller
             }
 
             // อนุญาตให้ติดต่อผ่าน WhatsApp → เก็บ contact_via = whatsapp (ไม่ติ๊ก = ล้างค่า)
-            $member->contact_via = $request->boolean('allow_whatsapp') ? 'whatsapp' : null;
+            // ตัวเลือก WhatsApp แสดงเฉพาะเบอร์ต่างชาติ: ถ้าเลือกเบอร์ไทย (+66) ไม่แตะค่าที่บันทึกไว้เดิม
+            if ($countryCode !== '+66') {
+                $member->contact_via = $request->boolean('allow_whatsapp') ? 'whatsapp' : null;
+            }
 
             if ($newPhone != "") {
                 $oldPhone = trim((string) $member->phone);

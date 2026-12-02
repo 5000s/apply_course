@@ -254,6 +254,26 @@
                                     '+972' => 'Israel (+972)',
                                 ];
 
+                                // รหัสประเทศเริ่มต้น: ดูจากเบอร์ล่าสุดที่บันทึกไว้ (เบอร์ต่างชาติจะเก็บเป็น "+44 ...")
+                                // ไม่พบ / ไม่มีรหัสประเทศ → ไทย (+66)
+                                $THAI_CODE = '+66';
+                                $savedPhones = array_filter(array_map('trim', explode(',', (string) $member->phone)));
+                                $lastPhone = (string) end($savedPhones);
+                                $defaultCountryCode = $THAI_CODE;
+                                if (str_starts_with($lastPhone, '+')) {
+                                    $codesLongestFirst = array_keys($countryCodes);
+                                    usort($codesLongestFirst, fn($a, $b) => strlen($b) <=> strlen($a));
+                                    foreach ($codesLongestFirst as $code) {
+                                        if (str_starts_with($lastPhone, $code . ' ') || $lastPhone === $code) {
+                                            $defaultCountryCode = $code;
+                                            break;
+                                        }
+                                    }
+                                }
+                                $selectedCountryCode = old('phone_country_code', $defaultCountryCode);
+                                // WhatsApp แสดงเฉพาะเบอร์ต่างชาติ (รหัสประเทศไม่ใช่ +66)
+                                $showWhatsapp = $selectedCountryCode !== $THAI_CODE;
+
                                 $formatDate = function ($d) use ($lang) {
                                     if (!$d) {
                                         return '-';
@@ -435,11 +455,13 @@
                                         <div class="col-md-6">
                                             <label class="form-label">{{ $txt['phone'] }} *</label>
                                             <div class="input-group">
-                                                <select name="phone_country_code" class="form-select"
-                                                    style="max-width: 150px;" aria-label="{{ $txt['country_code'] }}">
+                                                <select name="phone_country_code" id="phone_country_code"
+                                                    class="form-select" style="max-width: 150px;"
+                                                    aria-label="{{ $txt['country_code'] }}"
+                                                    data-thai-code="{{ $THAI_CODE }}">
                                                     @foreach ($countryCodes as $code => $cLabel)
                                                         <option value="{{ $code }}"
-                                                            {{ old('phone_country_code', '+66') == $code ? 'selected' : '' }}>
+                                                            {{ $selectedCountryCode == $code ? 'selected' : '' }}>
                                                             {{ $cLabel }}</option>
                                                     @endforeach
                                                 </select>
@@ -447,9 +469,12 @@
                                                     value="{{ old('phone') }}" autocomplete="off"
                                                     placeholder="{{ $txt['phone_placeholder'] }}">
                                             </div>
-                                            <div class="form-check mt-1">
+                                            {{-- WhatsApp: แสดงเฉพาะเมื่อเลือกรหัสประเทศต่างชาติ (ซ่อน + disabled เมื่อเป็นเบอร์ไทย) --}}
+                                            <div class="form-check mt-1" id="wrap_allow_whatsapp"
+                                                @unless ($showWhatsapp) hidden @endunless>
                                                 <input class="form-check-input" type="checkbox" name="allow_whatsapp"
                                                     id="allow_whatsapp" value="1"
+                                                    @unless ($showWhatsapp) disabled @endunless
                                                     {{ old('allow_whatsapp', $member->contact_via == 'whatsapp' ? '1' : '') ? 'checked' : '' }}>
                                                 <label class="form-check-label"
                                                     for="allow_whatsapp">{{ $txt['allow_whatsapp'] }}</label>
@@ -897,6 +922,20 @@
                         const noEmailNoteEl = document.getElementById('no_email_note');
                         if (noEmailNoteEl) noEmailNoteEl.hidden = true;
                     });
+                }
+
+                // WhatsApp: แสดงเฉพาะเมื่อรหัสประเทศเป็นต่างชาติ, เบอร์ไทย → ซ่อนและ disabled (ไม่ส่งค่า)
+                const countryCodeSel = document.getElementById('phone_country_code');
+                const whatsappWrap = document.getElementById('wrap_allow_whatsapp');
+                const whatsappChk = document.getElementById('allow_whatsapp');
+                if (countryCodeSel && whatsappWrap && whatsappChk) {
+                    const syncWhatsapp = function() {
+                        const isForeign = countryCodeSel.value !== countryCodeSel.dataset.thaiCode;
+                        whatsappWrap.hidden = !isForeign;
+                        whatsappChk.disabled = !isForeign;
+                    };
+                    countryCodeSel.addEventListener('change', syncWhatsapp);
+                    syncWhatsapp();
                 }
 
                 // "ไม่มีอีเมล": ปิด/ล้างช่องอีเมล และแสดงหมายเหตุว่าจะไม่ได้รับอีเมลยืนยัน
