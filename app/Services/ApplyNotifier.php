@@ -136,8 +136,8 @@ class ApplyNotifier
         $subject = $lang === 'th' ? 'ยกเลิกการสมัครเรียบร้อย' : 'Registration Cancelled';
 
         $sms = [
-            'th' => 'มูลนิธิฯ ได้รับคำขอยกเลิก :course :date ที่ :location เรียบร้อยแล้ว สมัครคอร์สอื่นได้ที่ bodhidhammayan.org โทร. :phone',
-            'en' => 'Your cancellation of :course, :date at :location has been received. Other courses: bodhidhammayan.org Tel. :phone',
+            'th' => 'มูลนิธิฯ ยกเลิกการสมัคร :course :date ที่ :location ให้ท่านเรียบร้อยแล้ว สมัครคอร์สอื่นได้ที่ bodhidhammayan.org โทร. :phone',
+            'en' => 'Your registration for :course, :date at :location has been cancelled. Other courses: bodhidhammayan.org Tel. :phone',
         ];
 
         return [
