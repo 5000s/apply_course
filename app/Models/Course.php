@@ -184,7 +184,7 @@ class Course extends Model
      *
      *  - อ่อนนุช            : 8.00 น. ทุกคอร์ส
      *  - สระบุรี / หาดใหญ่   : 1-3 วัน 8.30 น. | 4 วัน 9.00 น. | 7/8 วัน 9.30 น.
-     *  - ภูเก็ต             : 8.30 น. ทุกคอร์ส
+     *  - ภูเก็ต             : 8.00 น. ทุกคอร์ส
      *
      * @param  string  $lang  ภาษาผลลัพธ์ "th" (ค่าเริ่มต้น) หรือ "en"
      * @return string|null  เวลาเริ่ม เช่น "8:00 น." / "8:00 a.m." (null หากไม่ได้กำหนดไว้)
@@ -202,7 +202,7 @@ class Course extends Model
         if ($locationId === self::LOCATION_ONNUT) {
             $time = '8:00';
         } elseif ($locationId === self::LOCATION_PHUKET) {
-            $time = '8:30'; // ทุกคอร์ส
+            $time = '8:00'; // ทุกคอร์ส
         } elseif ($locationId === self::LOCATION_SARABURI || $locationId === self::LOCATION_HADYAI) {
             if ($days <= 3) {
                 $time = '8:30';
