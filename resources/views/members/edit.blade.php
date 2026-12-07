@@ -129,7 +129,6 @@
                             name="medical_condition"
                             maxlength="255"
                             value="{{ $member->medical_condition }}"
-                            required
                         >
                         @error('medical_condition')
                         <div class="text-danger mt-1">{{ $message }}</div>

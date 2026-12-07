@@ -105,7 +105,6 @@
                             name="medical_condition"
                             maxlength="255"
                             value="{{ old('medical_condition') }}"
-                            required
                         >
                         @error('medical_condition')
                         <div class="text-danger mt-1">{{ $message }}</div>
