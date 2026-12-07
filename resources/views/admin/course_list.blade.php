@@ -103,7 +103,7 @@
                                 <option @if ($location == 2) selected @endif value="2">
                                     สุรินทร์-ลานหินป่าโมกข์ </option>
                                 <option @if ($location == 3) selected @endif value="3">
-                                    หาดใหญ่-แสงธรรมโพธิญาณ </option>
+                                    หาดใหญ่-โพธิธรรมญาณสถาน หาดใหญ่ </option>
                                 <option @if ($location == 4) selected @endif value="4">
                                     อ่อนนุช-มูลนิธิโรงเรียนแห่งชีวิต </option>
                                 <option @if ($location == 5) selected @endif value="5">

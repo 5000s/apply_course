@@ -21,7 +21,7 @@
                             </a>
                             <a href="{{ route('calendar.location', ['location_id' => 3]) }}"
                                 class="list-group-item list-group-item-action">
-                                3 แสงธรรมโพธิญาณ จ. หาดใหญ่
+                                3 โพธิธรรมญาณสถาน หาดใหญ่
                             </a>
                             <a href="{{ route('calendar.location', ['location_id' => 5]) }}"
                                 class="list-group-item list-group-item-action">
