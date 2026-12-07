@@ -80,7 +80,7 @@ return [
     'register_course' => 'Register for Course',
     'history' => 'History',
     'edit' => 'Edit',
-    'cancle' => 'Cancle',
+    'cancel' => 'Cancel',
     'register' => 'Register',
 
 

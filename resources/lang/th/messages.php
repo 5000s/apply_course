@@ -82,7 +82,7 @@ return [
     'register_course' => 'สมัครเข้าคอร์ส',
     'history' => 'ประวัติ',
     'edit' => 'แก้ไข',
-    'cancle' => 'ยกเลิก',
+    'cancel' => 'ยกเลิก',
     'register' => 'สมัคร',
 
     'course_list' => 'ตารางคอร์สปฏิบัติธรรม',
