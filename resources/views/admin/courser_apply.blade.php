@@ -1066,6 +1066,12 @@
                             if (document.activeElement) {
                                 document.activeElement.blur();
                             }
+
+                            // ถ้าสถานะยกเลิก/คืนสถานะ ไม่ตรงกับแท็บปัจจุบัน ให้เอาแถวออกจากตาราง
+                            var isCancelTab = new URLSearchParams(window.location.search).get('group') === 'cancel';
+                            if (typeof res.cancelled !== 'undefined' && res.cancelled !== isCancelTab) {
+                                table.row($tr).remove().draw(false);
+                            }
                         } else {
                             alert('ผิดพลาด: ' + (res.message || 'ไม่ทราบสาเหตุ'));
                         }

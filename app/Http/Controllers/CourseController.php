@@ -821,6 +821,10 @@ class CourseController extends Controller
         } else {
             $apply = Apply::where("id", $apply_id)->first();
             $apply->state = $status;
+            // Any non-cancel status reinstates the application: clear the cancel
+            // flag so the row leaves the "ยกเลิก" tab (tabs filter on a.cancel IS NULL).
+            $apply->cancel = null;
+            $apply->cancel_at = null;
             $apply->updated_by = $admin->name;
             $apply->save();
         }
@@ -830,6 +834,7 @@ class CourseController extends Controller
                 'success' => true,
                 'state' => $apply->state,
                 'role' => $apply->role,
+                'cancelled' => (int) $apply->cancel === 1,
                 'updated_by' => $apply->updated_by
             ]);
         }
