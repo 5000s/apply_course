@@ -115,8 +115,8 @@ class ApplyNotifier
         $subject = $lang === 'th' ? 'ขออภัย ที่นั่งเต็มแล้ว' : 'Sorry, the course is fully booked';
 
         $sms = [
-            'th' => 'ขออภัย :course :date ที่ :location ที่นั่งเต็มแล้ว ใบสมัครของท่านจึงถูกยกเลิก สอบถาม โทร. :phone',
-            'en' => 'Sorry, :course, :date at :location is fully booked, so your application has been cancelled. Tel. :phone',
+            'th' => 'ขออภัย :course :date ที่ :location ที่นั่งเต็ม ใบสมัครถูกยกเลิก สอบถาม โทร. :phone',
+            'en' => 'Sorry, :course, :date at :location is fully booked and your application is cancelled. For info call :phone',
         ];
 
         return [
@@ -136,8 +136,8 @@ class ApplyNotifier
         $subject = $lang === 'th' ? 'ยกเลิกการสมัครเรียบร้อย' : 'Registration Cancelled';
 
         $sms = [
-            'th' => 'มูลนิธิฯ ได้รับคำขอยกเลิก :course :date ที่ :location เรียบร้อยแล้ว สมัครคอร์สอื่นได้ที่ bodhidhammayan.org โทร. :phone',
-            'en' => 'Your cancellation of :course, :date at :location has been received. Other courses: bodhidhammayan.org Tel. :phone',
+            'th' => 'ยกเลิกการสมัคร :course :date ที่ :location แล้ว สมัครคอร์สอื่นที่ bodhidhammayan.org โทร. :phone',
+            'en' => 'Cancelled: :course, :date at :location. You may apply for other courses at bodhidhammayan.org Tel. :phone',
         ];
 
         return [
