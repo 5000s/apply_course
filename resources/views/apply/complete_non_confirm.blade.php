@@ -167,7 +167,7 @@
                     <div class="card-body p-4 p-md-5">
 
                         <div class="text-center mb-4">
-                            <div class="mb-3 text-primary">
+                            <div class="mb-3 {{ $waitingPosition ? 'text-warning' : 'text-primary' }}">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor"
                                     class="bi bi-clock-fill" viewBox="0 0 16 16">
                                     <path
@@ -175,8 +175,8 @@
                                 </svg>
                             </div>
                             @if ($waitingPosition)
-                                <div class="border border-secondary-subtle rounded-2 px-3 py-2 d-inline-block">
-                                    <h4 class="fw-bold text-primary mb-0">{{ $waitingHeader }}</h4>
+                                <div class="border border-warning rounded-2 px-3 py-2 d-inline-block">
+                                    <h4 class="fw-bold text-warning-emphasis mb-0">{{ $waitingHeader }}</h4>
                                 </div>
                             @else
                                 <h2 class="fw-bold text-primary">{{ $txt['header_success'] }}</h2>
