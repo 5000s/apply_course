@@ -827,11 +827,22 @@ class CourseController extends Controller
             $apply->cancel_at = null;
             $apply->updated_by = $admin->name;
             $apply->save();
+
+            // แอดมินเลือก "ส่ง" จากป๊อปอัปตอนเปลี่ยนเป็นยืนยันแล้ว → ส่งอีเมล/SMS ยืนยันให้ผู้สมัคร
+            if ($status == 'ยืนยันแล้ว' && request()->boolean('notify')) {
+                try {
+                    $notified = app(\App\Services\ApplyNotifier::class)->sendConfirmedNotice($apply);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error("Admin confirm notice failed for apply {$apply->id}: " . $e->getMessage());
+                    $notified = ['email' => false, 'sms' => false];
+                }
+            }
         }
 
         if (request()->ajax() || request()->wantsJson()) {
             return response()->json([
                 'success' => true,
+                'notified' => $notified ?? null,
                 'state' => $apply->state,
                 'role' => $apply->role,
                 'cancelled' => (int) $apply->cancel === 1,
