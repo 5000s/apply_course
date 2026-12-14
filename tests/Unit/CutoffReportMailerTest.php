@@ -14,6 +14,9 @@ class CutoffReportMailerTest extends TestCase
             'apply_id' => crc32($name),
             'name' => $name,
             'gender' => 'ชาย',
+            'age' => 52,
+            'buddhism' => 'ภิกษุ',
+            'student_type' => 'ศิษย์อานาปานสติ',
             'phone' => '0812345678',
             'email_address' => 'a@example.com',
             'applied_at' => '2026-12-01 10:00:00',
@@ -183,6 +186,11 @@ class CutoffReportMailerTest extends TestCase
         $this->assertStringContainsString('รายชื่อผู้สมัครทั้งหมด (4 คน)', $html);
         $this->assertStringContainsString('แอดมินยืนยัน', $html);
         $this->assertStringContainsString('ยุติกลางคัน', $html);
+        $this->assertStringContainsString('ประเภทศิษย์', $html);
+        $this->assertStringContainsString('พระ/ฆราวาส', $html);
+        $this->assertStringContainsString('ภิกษุ', $html);
+        $this->assertStringContainsString('>52<', $html);
+        $this->assertStringContainsString('ศิษย์อานาปานสติ', $html);
     }
 
     public function test_report_view_escapes_applicant_names(): void

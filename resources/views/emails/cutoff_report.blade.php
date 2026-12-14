@@ -45,7 +45,7 @@
 </head>
 
 <body style="margin:0;padding:16px;background:#ffffff;font-family:Tahoma,Arial,sans-serif;color:#222;font-size:14px;">
-    <div style="max-width:900px;margin:0 auto;">
+    <div style="max-width:1100px;margin:0 auto;">
         <h2 style="margin:0 0 4px;font-size:20px;">รายงานผลตัดรอบ 7 วันก่อนเริ่มคอร์ส</h2>
         <p style="margin:0 0 16px;color:#666;">ระบบทำงานเมื่อ {{ $runAtText }}</p>
 
@@ -187,6 +187,9 @@
                                     <th style="{{ $th }}width:32px;">#</th>
                                     <th style="{{ $th }}">ชื่อ</th>
                                     <th style="{{ $th }}">เพศ</th>
+                                    <th style="{{ $th }}">อายุ</th>
+                                    <th style="{{ $th }}">พระ/ฆราวาส</th>
+                                    <th style="{{ $th }}">ประเภทศิษย์</th>
                                     <th style="{{ $th }}">โทรศัพท์</th>
                                     <th style="{{ $th }}">อีเมล</th>
                                     <th style="{{ $th }}">สมัครเมื่อ</th>
@@ -201,6 +204,9 @@
                                         <td style="{{ $td }}">{{ $i + 1 }}</td>
                                         <td style="{{ $td }}">{{ $row['name'] ?? '-' }}</td>
                                         <td style="{{ $td }}">{{ $row['gender'] ?? '-' }}</td>
+                                        <td style="{{ $td }}">{{ $row['age'] ?? '-' }}</td>
+                                        <td style="{{ $td }}white-space:nowrap;">{{ $row['buddhism'] ?? '-' }}</td>
+                                        <td style="{{ $td }}white-space:nowrap;">{{ $row['student_type'] ?? '-' }}</td>
                                         <td style="{{ $td }}">{{ $row['phone'] ?? '-' }}</td>
                                         <td style="{{ $td }}">{{ $row['email_address'] ?? '-' }}</td>
                                         <td style="{{ $td }}">{{ $row['applied_at'] ?? '-' }}</td>
@@ -208,7 +214,7 @@
                                             <td style="{{ $td }}">{!! $sent(!empty($row['email'])) !!}</td>
                                             <td style="{{ $td }}">{!! $sent(!empty($row['sms'])) !!}</td>
                                         @endif
-                                        <td style="{{ $td }}font-size:12px;white-space:nowrap;">{!! $history($row['sent_at'] ?? null) !!}</td>
+                                        <td style="{{ $td }}font-size:12px;min-width:170px;">{!! $history($row['sent_at'] ?? null) !!}</td>
                                     </tr>
                                 @endforeach
                             </table>
@@ -226,6 +232,9 @@
                                     <th style="{{ $th }}">ชื่อ</th>
                                     <th style="{{ $th }}">สถานะ</th>
                                     <th style="{{ $th }}">เพศ</th>
+                                    <th style="{{ $th }}">อายุ</th>
+                                    <th style="{{ $th }}">พระ/ฆราวาส</th>
+                                    <th style="{{ $th }}">ประเภทศิษย์</th>
                                     <th style="{{ $th }}">โทรศัพท์</th>
                                     <th style="{{ $th }}">อีเมล</th>
                                     <th style="{{ $th }}">สมัครเมื่อ</th>
@@ -238,10 +247,13 @@
                                         <td style="{{ $td }}">{{ $row['name'] ?? '-' }}</td>
                                         <td style="{{ $td }}color:{{ $color }};font-weight:600;white-space:nowrap;">{{ $label }}</td>
                                         <td style="{{ $td }}">{{ $row['gender'] ?? '-' }}</td>
+                                        <td style="{{ $td }}">{{ $row['age'] ?? '-' }}</td>
+                                        <td style="{{ $td }}white-space:nowrap;">{{ $row['buddhism'] ?? '-' }}</td>
+                                        <td style="{{ $td }}white-space:nowrap;">{{ $row['student_type'] ?? '-' }}</td>
                                         <td style="{{ $td }}">{{ $row['phone'] ?? '-' }}</td>
                                         <td style="{{ $td }}">{{ $row['email_address'] ?? '-' }}</td>
                                         <td style="{{ $td }}">{{ $row['applied_at'] ?? '-' }}</td>
-                                        <td style="{{ $td }}font-size:12px;white-space:nowrap;">{!! $history($row['sent_at'] ?? null) !!}</td>
+                                        <td style="{{ $td }}font-size:12px;min-width:170px;">{!! $history($row['sent_at'] ?? null) !!}</td>
                                     </tr>
                                 @endforeach
                             </table>

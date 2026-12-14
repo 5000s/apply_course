@@ -327,12 +327,34 @@ class CourseAutoConfirmService
             'apply_id' => $apply->id,
             'name' => $member ? trim("{$member->name} {$member->surname}") : null,
             'gender' => $member->gender ?? null,
+            'age' => $member ? self::memberAge($member) : null,
+            // พระ/ฆราวาส (members.buddhism): ฆราวาส / ภิกษุ / แม่ชี / สามเณร
+            'buddhism' => $member ? (trim((string) $member->buddhism) ?: null) : null,
+            // ประเภทศิษย์ (members.status) เช่น ผู้สมัครใหม่ / ศิษย์อานาฯ ๑ วัน / ศิษย์อานาปานสติ / ศิษย์เตโชวิปัสสนา
+            'student_type' => $member ? (trim((string) $member->status) ?: null) : null,
             // ช่องทางติดต่อ: ให้เจ้าหน้าที่โทร/อีเมลหาเองได้ กรณีระบบแจ้งไม่สำเร็จ (ดูในรายงานตัดรอบ)
             'phone' => $member ? (trim((string) $member->phone) ?: trim((string) $member->phone_new) ?: null) : null,
             'email_address' => $member ? (trim((string) $member->email) ?: null) : null,
             'applied_at' => (string) $apply->created_at,
             'sent_at' => $this->sentTimes($apply),
         ];
+    }
+
+    /**
+     * อายุ ณ วันนี้: คำนวณจากวันเกิด (ปี พ.ศ. แปลงเป็น ค.ศ.) ไม่มีวันเกิดใช้คอลัมน์ age (ส่วนใหญ่เป็น 0 = ไม่ทราบ)
+     */
+    public static function memberAge(Member $member, ?Carbon $today = null): ?int
+    {
+        $today = $today ?? Carbon::today();
+        $birth = $member->birthdate ? Carbon::parse($member->birthdate) : null;
+
+        if ($birth && $birth->year > $today->year) {
+            $birth = $birth->copy()->subYears(543);
+        }
+
+        $age = $birth ? $birth->diffInYears($today, false) : (int) $member->age;
+
+        return $age > 0 && $age < 120 ? $age : null;
     }
 
     /**
