@@ -37,8 +37,9 @@ class GmailApiService
 
     /**
      * @param array<string, string> $inlineImages รูปที่ฝังในอีเมล [content-id => path ไฟล์] อ้างอิงใน HTML ด้วย src="cid:content-id"
+     * @param array<int, string> $cc ผู้รับสำเนา (Cc)
      */
-    public function sendEmail($to, $subject, $view, $data, $from = null, array $inlineImages = [])
+    public function sendEmail($to, $subject, $view, $data, $from = null, array $inlineImages = [], array $cc = [])
     {
         $fromEmail = $from ?: $this->impersonateEmail;
 
@@ -54,6 +55,9 @@ class GmailApiService
             // 2. Build the raw MIME message string
             $str = "From: {$fromEmail}\r\n";
             $str .= "To: {$to}\r\n";
+            if ($cc) {
+                $str .= 'Cc: ' . implode(', ', $cc) . "\r\n";
+            }
             $str .= "Subject: =?utf-8?B?" . base64_encode($subject) . "?=\r\n";
             $str .= "MIME-Version: 1.0\r\n";
 

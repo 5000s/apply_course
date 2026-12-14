@@ -83,15 +83,16 @@ class SmsController extends Controller
                     continue;
                 }
 
-                // กันส่งซ้ำ ถ้ารัน cron ซ้ำในช่วงเดียวกัน
+                // กันส่งซ้ำ: เคยบันทึกว่าส่งเตือนแล้ว (sms_remind_at) หรือ รัน cron ซ้ำในช่วงเดียวกัน (cache)
                 $cacheKey = "sms_course_reminder_{$apply->id}";
-                if (!Cache::add($cacheKey, true, now()->addDays(self::REMINDER_DAYS_BEFORE + 1))) {
+                if ($apply->sms_remind_at || !Cache::add($cacheKey, true, now()->addDays(self::REMINDER_DAYS_BEFORE + 1))) {
                     $summary['skipped'][] = ['apply_id' => $apply->id, 'reason' => 'already sent'];
                     continue;
                 }
 
                 if (app(SmsSender::class)->send($phone, $message)) {
                     $summary['sent']++;
+                    app(ApplyNotifier::class)->markSent($apply, 'remind', ['sms' => true]);
                 } else {
                     Cache::forget($cacheKey); // ให้ส่งใหม่ได้รอบหน้า
                     $summary['failed'][] = ['apply_id' => $apply->id, 'phone' => $phone];
@@ -121,7 +122,7 @@ class SmsController extends Controller
         }
 
         $cacheKey = "email_course_reminder_{$apply->id}";
-        if (!Cache::add($cacheKey, true, now()->addDays(self::REMINDER_DAYS_BEFORE + 1))) {
+        if ($apply->email_remind_at || !Cache::add($cacheKey, true, now()->addDays(self::REMINDER_DAYS_BEFORE + 1))) {
             $summary['skipped'][] = ['apply_id' => $apply->id, 'reason' => 'email already sent'];
             return;
         }

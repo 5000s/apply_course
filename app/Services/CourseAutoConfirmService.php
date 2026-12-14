@@ -47,6 +47,13 @@ class CourseAutoConfirmService
     const REMARK_CONFIRM_CUTOFF = 'ระบบยืนยันการสมัคร (ตัดรอบ 7 วันก่อนเริ่มคอร์ส)';
     const REMARK_CANCEL_FULL = 'ระบบยกเลิก: ที่นั่งเต็ม (ตัดรอบ 7 วันก่อนเริ่มคอร์ส)';
 
+    // สถานะผู้สมัครในรายงานตัดรอบ (applicantStatus)
+    const APPLICANT_AUTO = 'auto';
+    const APPLICANT_ADMIN = 'admin';
+    const APPLICANT_PENDING = 'pending';
+    const APPLICANT_CANCELLED = 'cancelled';
+    const APPLICANT_OTHER = 'other';
+
     public function __construct(private ApplyNotifier $notifier)
     {
     }
@@ -199,6 +206,7 @@ class CourseAutoConfirmService
             'course_id' => $course->id,
             'course' => $course->category,
             'location' => $course->location,
+            'date_start' => $course->date_start ? $course->date_start->toDateString() : null,
             'closed' => false,
             'limits' => $this->courseLimit($course->category_id, $course->location_id),
             'confirmed' => [],
@@ -231,31 +239,35 @@ class CourseAutoConfirmService
             }
 
             $counts = CourseSeatPolicy::withConfirmed($counts, $member->gender);
-            $summary['confirmed'][] = $this->applyRow($apply);
+            // ผลการแจ้งผู้สมัคร (email/sms) แสดงในรายงานตัดรอบ; สร้างแถวหลังส่ง ให้ประวัติการแจ้งรวมรอบนี้ด้วย
+            $sent = $dryRun ? [] : $this->confirm($apply);
+            $row = $this->applyRow($apply) + $sent;
             if (!$dryRun) {
-                $sent = $this->confirm($apply);
                 if (!$sent['email'] || !$sent['sms']) {
-                    $summary['notify_failed'][] = $this->applyRow($apply) + ['action' => 'confirmed'] + $sent;
+                    $summary['notify_failed'][] = $row + ['action' => 'confirmed'];
                 }
             }
+            $summary['confirmed'][] = $row;
         }
 
         // รอบที่ 2: ที่ยังค้างอยู่ ถ้าที่นั่งของเพศนั้นเต็มแล้ว → ยกเลิก นอกนั้นรอเจ้าหน้าที่ (ศิษย์ใหม่วิปัสสนา / จำนวนรับเป็น 0)
         foreach ($remaining as $apply) {
             if (CourseSeatPolicy::isFull($summary['limits'], $counts, $apply->member->gender ?? null)) {
-                $summary['cancelled'][] = $this->applyRow($apply);
+                $sent = $dryRun ? [] : $this->cancelFull($apply);
+                $row = $this->applyRow($apply) + $sent;
                 if (!$dryRun) {
-                    $sent = $this->cancelFull($apply);
                     if (!$sent['email'] || !$sent['sms']) {
-                        $summary['notify_failed'][] = $this->applyRow($apply) + ['action' => 'cancelled'] + $sent;
+                        $summary['notify_failed'][] = $row + ['action' => 'cancelled'];
                     }
                 }
+                $summary['cancelled'][] = $row;
             } else {
                 $summary['waiting_staff'][] = $this->applyRow($apply);
             }
         }
 
         $summary['confirmed_after'] = $counts;
+        [$summary['applicants'], $summary['applicant_counts']] = $this->applicantList($course, $summary, $dryRun);
 
         if ($summary['notify_failed']) {
             Log::warning("Apply cutoff: notification failed for course {$course->id}", $summary['notify_failed']);
@@ -315,7 +327,84 @@ class CourseAutoConfirmService
             'apply_id' => $apply->id,
             'name' => $member ? trim("{$member->name} {$member->surname}") : null,
             'gender' => $member->gender ?? null,
+            // ช่องทางติดต่อ: ให้เจ้าหน้าที่โทร/อีเมลหาเองได้ กรณีระบบแจ้งไม่สำเร็จ (ดูในรายงานตัดรอบ)
+            'phone' => $member ? (trim((string) $member->phone) ?: trim((string) $member->phone_new) ?: null) : null,
+            'email_address' => $member ? (trim((string) $member->email) ?: null) : null,
             'applied_at' => (string) $apply->created_at,
+            'sent_at' => $this->sentTimes($apply),
         ];
+    }
+
+    /**
+     * ผู้เข้าอบรมทั้งหมดของคอร์ส (รวมที่ยกเลิก) พร้อมสถานะ และยอดแยกตามสถานะ สำหรับรายงานตัดรอบ
+     * dry run: ใบสมัครที่รอบนี้จะยืนยัน/ยกเลิก แสดงเป็นผลที่จะเกิดขึ้น (ข้อมูลจริงยังไม่เปลี่ยน)
+     *
+     * @return array{0: array<int, array>, 1: array{total: int, auto: int, admin: int, pending: int, cancelled: int, other: int}}
+     */
+    private function applicantList(Course $course, array $summary, bool $dryRun): array
+    {
+        $simulated = [];
+        if ($dryRun) {
+            foreach ($summary['confirmed'] as $row) {
+                $simulated[$row['apply_id']] = self::APPLICANT_AUTO;
+            }
+            foreach ($summary['cancelled'] as $row) {
+                $simulated[$row['apply_id']] = self::APPLICANT_CANCELLED;
+            }
+        }
+
+        $counts = ['total' => 0, self::APPLICANT_AUTO => 0, self::APPLICANT_ADMIN => 0, self::APPLICANT_PENDING => 0, self::APPLICANT_CANCELLED => 0, self::APPLICANT_OTHER => 0];
+        $rows = [];
+
+        $applies = Apply::with('member')
+            ->where('course_id', $course->id)
+            ->where('role', self::ROLE_PARTICIPANT)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
+
+        foreach ($applies as $apply) {
+            $status = $simulated[$apply->id] ?? self::applicantStatus($apply);
+            $counts[$status]++;
+            $counts['total']++;
+            $rows[] = $this->applyRow($apply) + ['status' => $status, 'state' => $apply->state];
+        }
+
+        return [$rows, $counts];
+    }
+
+    /**
+     * สถานะใบสมัครในรายงาน: ระบบยืนยัน (remark มี "ระบบยืนยันการสมัคร" = ยืนยันตอนสมัครหรือตอนตัดรอบ),
+     * แอดมินยืนยัน (ยืนยันแล้วแต่ไม่มีข้อความของระบบ), รอยืนยัน, ยกเลิก, อื่นๆ (เช่น ผ่านการอบรม / ยุติกลางคัน)
+     */
+    public static function applicantStatus(Apply $apply): string
+    {
+        if ((int) $apply->cancel === 1 || $apply->state === self::STATE_CANCELLED) {
+            return self::APPLICANT_CANCELLED;
+        }
+
+        if ($apply->state === self::STATE_CONFIRMED) {
+            return str_contains((string) $apply->remark, self::REMARK_CONFIRM_ON_APPLY) ? self::APPLICANT_AUTO : self::APPLICANT_ADMIN;
+        }
+
+        return $apply->state === self::STATE_PENDING ? self::APPLICANT_PENDING : self::APPLICANT_OTHER;
+    }
+
+    /**
+     * ประวัติการแจ้งผู้สมัคร จากคอลัมน์ {email|sms}_{apply|confirm|cancel|remind}_at (ยังไม่เคยส่ง = null)
+     *
+     * @return array<string, array<string, ?string>> [event => [channel => 'Y-m-d H:i' | null]]
+     */
+    private function sentTimes(Apply $apply): array
+    {
+        $times = [];
+        foreach (Apply::SENT_EVENTS as $event) {
+            foreach (Apply::SENT_CHANNELS as $channel) {
+                $at = $apply->getAttribute(Apply::sentColumn($channel, $event));
+                $times[$event][$channel] = $at ? Carbon::parse($at)->format('Y-m-d H:i') : null;
+            }
+        }
+
+        return $times;
     }
 }

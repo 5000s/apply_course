@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\CourseCategory;
 use App\Models\Location;
 use App\Models\Member;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -36,7 +37,43 @@ class ApplyNotifier
 
         $view = $isConfirmed ? 'apply.complete_ana' : 'apply.complete_non_confirm';
 
-        return $this->sendCourseEmail($apply, $view, $subject, $lang, [], true);
+        $sent = $this->sendCourseEmail($apply, $view, $subject, $lang, [], true);
+        $this->markSent($apply, $isConfirmed ? 'confirm' : 'apply', ['email' => $sent]);
+
+        return $sent;
+    }
+
+    /**
+     * บันทึกเวลาที่แจ้งผู้สมัครสำเร็จลงใบสมัคร เช่น sms_confirm_at (เฉพาะช่องทางที่ส่งสำเร็จ; ส่งซ้ำ = เวลาล่าสุด)
+     * อัปเดตตรงที่ตาราง ไม่แตะ updated_at / updated_by และไม่ทำให้การแจ้งล้ม (เช่น ยังไม่ได้เพิ่มคอลัมน์) — แค่บันทึก log
+     *
+     * @param array<string, bool> $channels ['email' => bool, 'sms' => bool]
+     */
+    public function markSent(Apply $apply, string $event, array $channels): void
+    {
+        if (!$apply->exists || !in_array($event, Apply::SENT_EVENTS, true)) {
+            return;
+        }
+
+        $now = now();
+        $columns = [];
+        foreach ($channels as $channel => $ok) {
+            if ($ok && in_array($channel, Apply::SENT_CHANNELS, true)) {
+                $columns[Apply::sentColumn($channel, $event)] = $now;
+            }
+        }
+
+        if (!$columns) {
+            return;
+        }
+
+        try {
+            DB::table($apply->getTable())->where('id', $apply->id)->update($columns);
+            // ตั้งค่าในตัวแปรด้วย (ให้รายงานอ่านได้) แต่ไม่แตะค่าอื่นที่ยังไม่ได้ save
+            $apply->forceFill($columns)->syncOriginalAttributes(array_keys($columns));
+        } catch (\Throwable $e) {
+            Log::warning("Could not record sent time for apply {$apply->id} ({$event}): " . $e->getMessage());
+        }
     }
 
     /**
@@ -64,10 +101,13 @@ class ApplyNotifier
             $phone = trim(preg_replace('/\s*\([^)]*\p{Thai}[^)]*\)/u', '', $phone)) ?: SmsSender::CONTACT_PHONE;
         }
 
-        return [
-            'email' => $this->sendApplyEmail($apply, true, $lang),
+        $result = [
+            'email' => $this->sendApplyEmail($apply, true, $lang), // บันทึก email_confirm_at ใน sendApplyEmail แล้ว
             'sms' => $this->sendCourseSms($apply, $lang, $sms[$lang], [':arrive' => $arrive, ':phone' => $phone]),
         ];
+        $this->markSent($apply, 'confirm', ['sms' => $result['sms']]);
+
+        return $result;
     }
 
     /**
@@ -86,10 +126,13 @@ class ApplyNotifier
             'en' => "Application received: :course, :date at :location. You are No. {$position} on the waiting list. We will confirm your status {$days} days before the course starts. Tel. :phone",
         ];
 
-        return [
+        $result = [
             'email' => $this->sendCourseEmail($apply, 'apply.complete_non_confirm', $subject, $lang, ['waiting_position' => $position], true),
             'sms' => $this->sendCourseSms($apply, $lang, $sms[$lang]),
         ];
+        $this->markSent($apply, 'apply', $result);
+
+        return $result;
     }
 
     // อีเมลแจ้งเตือนก่อนเริ่มคอร์ส (รายละเอียดเดียวกับอีเมลยืนยัน + ข้อความแจ้งเตือนด้านบน)
@@ -98,10 +141,13 @@ class ApplyNotifier
         $lang = $this->resolveLang($apply, $lang);
         $subject = $lang === 'th' ? 'แจ้งเตือนการเข้าคอร์ส' : 'Course Reminder';
 
-        return $this->sendCourseEmail($apply, 'apply.complete_ana', $subject, $lang, [
+        $sent = $this->sendCourseEmail($apply, 'apply.complete_ana', $subject, $lang, [
             'is_reminder' => true,
             'reminder_days' => $daysBefore,
         ], true);
+        $this->markSent($apply, 'remind', ['email' => $sent]);
+
+        return $sent;
     }
 
     /**
@@ -119,10 +165,13 @@ class ApplyNotifier
             'en' => 'Sorry, :course, :date at :location is fully booked and your application is cancelled. For info call :phone',
         ];
 
-        return [
+        $result = [
             'email' => $this->sendCourseEmail($apply, 'apply.cancelled_full', $subject, $lang, [], false),
             'sms' => $this->sendCourseSms($apply, $lang, $sms[$lang]),
         ];
+        $this->markSent($apply, 'cancel', $result);
+
+        return $result;
     }
 
     /**
@@ -140,10 +189,13 @@ class ApplyNotifier
             'en' => 'Cancelled: :course, :date at :location. You may apply for other courses at bodhidhammayan.org Tel. :phone',
         ];
 
-        return [
+        $result = [
             'email' => $this->sendCourseEmail($apply, 'apply.cancelled_by_user', $subject, $lang, [], false),
             'sms' => $this->sendCourseSms($apply, $lang, $sms[$lang]),
         ];
+        $this->markSent($apply, 'cancel', $result);
+
+        return $result;
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Http\Controllers\CourseController;
 use App\Http\Controllers\CronController;
 use App\Http\Controllers\SmsController;
 use App\Services\CourseAutoConfirmService;
+use App\Services\CutoffReportMailer;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
@@ -40,8 +41,10 @@ class Kernel extends ConsoleKernel
 
         // ตัดรอบ 7 วันก่อนเริ่มคอร์ส: ปิดรับสมัคร, ยืนยันอัตโนมัติจนเต็ม, ยกเลิกส่วนที่เกิน + แจ้งอีเมล/SMS
         // (หน้าเว็บปิดรับสมัครตั้งแต่ 00:00 ของวันตัดรอบอยู่แล้ว เวลานี้จึงกำหนดแค่ช่วงที่ส่งแจ้งเตือน)
+        // จากนั้นส่งรายงานผลตัดรอบทางอีเมลให้เจ้าหน้าที่ (เฉพาะวันที่มีคอร์สถึงวันตัดรอบ)
         $schedule->call(function () {
-            app(CourseAutoConfirmService::class)->runCutoff();
+            $result = app(CourseAutoConfirmService::class)->runCutoff();
+            app(CutoffReportMailer::class)->send($result);
         })->dailyAt('08:30');
 
         // SMS + อีเมล เตือนการเข้าคอร์ส ก่อนวันเริ่มคอร์ส 3 วัน

@@ -40,14 +40,29 @@ class CronController extends Controller
     /**
      * ตัดรอบ 7 วันก่อนเริ่มคอร์ส: ปิดรับสมัคร, ยืนยันอัตโนมัติจนเต็ม, ยกเลิกส่วนที่เกิน + แจ้งผู้สมัคร
      *
-     * GET /admin/cron/applyCutoff        ทำจริง
-     * GET /admin/cron/applyCutoff?dry=1  แสดงผลที่จะเกิดขึ้น โดยไม่แก้ข้อมูลและไม่ส่งแจ้งเตือน
+     * GET /admin/cron/applyCutoff                 ทำจริง + ส่งรายงานทางอีเมลให้เจ้าหน้าที่
+     * GET /admin/cron/applyCutoff?dry=1           แสดงผลที่จะเกิดขึ้น โดยไม่แก้ข้อมูลและไม่ส่งแจ้งเตือน
+     * GET /admin/cron/applyCutoff?dry=1&report=1  ดูหน้าตารายงานอีเมล (ไม่ส่ง) จากผล dry run
+     * &date=YYYY-MM-DD ใช้แทน "วันนี้" ได้เฉพาะ dry run (ดูล่วงหน้า/ย้อนหลัง)
      */
     public function applyCutoff(Request $request)
     {
-        return response()->json(
-            app(\App\Services\CourseAutoConfirmService::class)->runCutoff(null, $request->boolean('dry'))
-        );
+        $request->validate(['date' => 'nullable|date_format:Y-m-d']);
+        $dryRun = $request->boolean('dry');
+        $today = $dryRun && $request->filled('date') ? \Carbon\Carbon::parse($request->input('date')) : null;
+
+        $result = app(\App\Services\CourseAutoConfirmService::class)->runCutoff($today, $dryRun);
+        $reporter = app(\App\Services\CutoffReportMailer::class);
+
+        if ($dryRun && $request->boolean('report')) {
+            return view(\App\Services\CutoffReportMailer::VIEW, $reporter->viewData($result));
+        }
+
+        if (!$dryRun) {
+            $result['report_sent'] = $reporter->send($result);
+        }
+
+        return response()->json($result);
     }
 
     public function closeCourseAuto()

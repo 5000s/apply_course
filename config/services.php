@@ -27,6 +27,13 @@ return [
         'admin_phones' => env('SMSKUB_ADMIN_PHONES', ''),
     ],
 
+    // รายงานผลตัดรอบ 7 วันก่อนเริ่มคอร์ส (ยืนยัน/ยกเลิก + ผลการส่งอีเมล/SMS) ส่งทางอีเมลหลังตัดรอบทุกครั้ง
+    // หลายอีเมลคั่นด้วยคอมมา
+    'cutoff_report' => [
+        'to' => env('CUTOFF_REPORT_TO', 'info@bodhidhammayan.org'),
+        'cc' => env('CUTOFF_REPORT_CC', 'rachata.wkw@gmail.com'),
+    ],
+
     'mailgun' => [
         'domain' => env('MAILGUN_DOMAIN'),
         'secret' => env('MAILGUN_SECRET'),
