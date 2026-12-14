@@ -64,6 +64,17 @@ class CronController extends Controller
 
         return response()->json($result);
     }
+    /**
+     * รายชื่อศิษย์ใหม่คอร์สวิปัสสนาที่รอยืนยัน: เปิดดูตัวอย่างรายงาน (ไม่ส่งอีเมล อีเมลส่งจาก scheduler ทุกวันจันทร์)
+     */
+    public function newStudentReport()
+    {
+        $report = app(\App\Services\NewStudentReport::class);
+        $now = \Carbon\Carbon::now(\App\Services\NewStudentReport::TIMEZONE);
+
+        return view(\App\Services\NewStudentReport::VIEW, $report->viewData($report->build($now), $now));
+    }
+
 
     public function closeCourseAuto()
     {

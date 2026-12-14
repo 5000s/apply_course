@@ -7,6 +7,7 @@ use App\Http\Controllers\CronController;
 use App\Http\Controllers\SmsController;
 use App\Services\CourseAutoConfirmService;
 use App\Services\CutoffReportMailer;
+use App\Services\NewStudentReport;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
@@ -46,6 +47,11 @@ class Kernel extends ConsoleKernel
             $result = app(CourseAutoConfirmService::class)->runCutoff();
             app(CutoffReportMailer::class)->send($result);
         })->dailyAt('08:30');
+
+        // รายชื่อศิษย์ใหม่คอร์สวิปัสสนาที่รอยืนยัน ส่งอีเมลให้เจ้าหน้าที่ทุกวันจันทร์ 08:00 น. (เวลาไทย)
+        $schedule->call(function () {
+            app(NewStudentReport::class)->send();
+        })->weeklyOn(1, "08:00")->timezone(NewStudentReport::TIMEZONE);
 
         // SMS + อีเมล เตือนการเข้าคอร์ส ก่อนวันเริ่มคอร์ส 3 วัน
         $schedule->call(function () {

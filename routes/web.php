@@ -188,6 +188,7 @@ Route::prefix('admin')->middleware('auth', 'admin')->group(function () {
     Route::get('/cron/checkAndCancelPastApplications', [CronController::class, 'checkAndCancelPastApplications'])->name('admin.cron.checkAndCancelPastApplications');
     Route::get('/cron/closeCourseAuto', [CronController::class, 'closeCourseAuto'])->name('admin.cron.closeCourseAuto');
     Route::get('/cron/applyCutoff', [CronController::class, 'applyCutoff'])->name('admin.cron.applyCutoff');
+    Route::get('/cron/newStudentReport', [CronController::class, 'newStudentReport'])->name('admin.cron.newStudentReport');
     Route::get('/cron/updateMemberStatus', [CronController::class, 'updateMemberStatus'])->name('admin.cron.updateMemberStatus');
     Route::get('/cron/smsCourseReminder', [SmsController::class, 'remindUpcomingCourses'])->name('admin.cron.smsCourseReminder');
     Route::get('/cron/smsNewApplyNotify', [SmsController::class, 'notifyAdminNewApplies'])->name('admin.cron.smsNewApplyNotify');
