@@ -1046,6 +1046,14 @@
                     url += (url.indexOf('?') === -1 ? '?' : '&') + 'notify=1';
                 }
 
+                // เปลี่ยนเป็น "ยกเลิกสมัคร": ถามแอดมินว่าจะส่งอีเมล/SMS แจ้งยกเลิกให้ผู้สมัครทันทีหรือไม่ (ส่งเมื่อกดตกลงเท่านั้น)
+                var isCancelLink = decodeURIComponent(url.split('/').pop()) === 'ยกเลิกการสมัคร';
+                var alreadyCancelled = $.trim($tr.find('.state-display').text()) === 'ยกเลิกสมัคร';
+                if (isCancelLink && !alreadyCancelled &&
+                    confirm('ต้องการส่งอีเมลและ SMS แจ้งการยกเลิกให้ผู้สมัครทันทีด้วยหรือไม่?\n\nตกลง = ยกเลิกการสมัครและส่งอีเมล/SMS\nยกเลิก = ยกเลิกการสมัครอย่างเดียว (ไม่ส่ง)')) {
+                    url += (url.indexOf('?') === -1 ? '?' : '&') + 'notify=1';
+                }
+
                 $.ajax({
                     url: url,
                     method: 'GET',
@@ -1057,8 +1065,9 @@
                         if (res.success) {
                             $tr.find('.state-display').text(res.state);
                             if (res.notified) {
-                                alert('ส่งอีเมลยืนยัน: ' + (res.notified.email ? 'สำเร็จ' : 'ไม่สำเร็จ/ไม่มีอีเมล') +
-                                    '\nส่ง SMS ยืนยัน: ' + (res.notified.sms ? 'สำเร็จ' : 'ไม่สำเร็จ/ไม่มีเบอร์มือถือไทย'));
+                                var noticeLabel = res.cancelled ? 'แจ้งยกเลิก' : 'ยืนยัน';
+                                alert('ส่งอีเมล' + noticeLabel + ': ' + (res.notified.email ? 'สำเร็จ' : 'ไม่สำเร็จ/ไม่มีอีเมล') +
+                                    '\nส่ง SMS ' + noticeLabel + ': ' + (res.notified.sms ? 'สำเร็จ' : 'ไม่สำเร็จ/ไม่มีเบอร์มือถือไทย'));
                             }
                             $tr.find('.updated-by-display').text(res.updated_by ===
                                 'Anonymous' ? 'NA' : res.updated_by);

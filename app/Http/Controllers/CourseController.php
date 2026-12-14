@@ -773,11 +773,23 @@ class CourseController extends Controller
 
         if ($status == 'ยกเลิกการสมัคร') {
             $apply = Apply::where("id", $apply_id)->first();
+            $wasCancelled = (int) $apply->cancel === 1 || $apply->state === 'ยกเลิกสมัคร';
             $apply->state = 'ยกเลิกสมัคร';
             $apply->cancel = 1;
             $apply->cancel_at = now();
             $apply->updated_by = $admin->name;
             $apply->save();
+
+            // แอดมินเลือก "ส่ง" จากป๊อปอัปตอนยกเลิกการสมัคร → ส่งอีเมล/SMS แจ้งยกเลิกให้ผู้สมัครทันที
+            // (เฉพาะคำขอจากหน้ารายชื่อผู้สมัครของแอดมิน (ajax) และเพิ่งถูกยกเลิกจริง ไม่ใช่ยกเลิกอยู่แล้ว)
+            if (!$wasCancelled && request()->boolean('notify') && (request()->ajax() || request()->wantsJson())) {
+                try {
+                    $notified = app(\App\Services\ApplyNotifier::class)->notifyCancelledByUser($apply);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error("Admin cancel notice failed for apply {$apply->id}: " . $e->getMessage());
+                    $notified = ['email' => false, 'sms' => false];
+                }
+            }
         } else if ($status == 'volunteer') {
             $apply = Apply::where("id", $apply_id)->first();
             $apply->is_volunteer = 1;
