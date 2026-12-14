@@ -178,11 +178,11 @@
                 {{-- Logos Column --}}
                 <div class="col-md-auto d-flex flex-column align-items-center gap-3">
                     <a href="https://www.knowingbuddha.org/" target="_blank">
-                        <img src="https://bodhidhammayan.org/wp-content/uploads/2025/01/Knowing-Buddha-LOGO.avif"
+                        <img src="{{ $footer_logos['knowing_buddha'] ?? 'https://bodhidhammayan.org/wp-content/uploads/2025/01/Knowing-Buddha-LOGO.avif' }}"
                             alt="Knowing Buddha" style="width: 100px; height: auto;">
                     </a>
                     <a href="https://www.schooloflifethailand.org/" target="_blank">
-                        <img src="{{ asset('images/school_of_life.png') }}" alt="School of Life"
+                        <img src="{{ $footer_logos['school_of_life'] ?? asset('images/school_of_life.png') }}" alt="School of Life"
                             style="width: 120px; height: auto;">
                     </a>
                 </div>
