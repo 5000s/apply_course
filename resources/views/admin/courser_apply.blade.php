@@ -1038,6 +1038,14 @@
                 var url = $btn.attr('href');
                 var $tr = $btn.closest('tr');
 
+                // เปลี่ยนเป็น "ยืนยันแล้ว": ถามแอดมินว่าจะส่งอีเมล/SMS ยืนยันให้ผู้สมัครหรือไม่ (ส่งเมื่อกดตกลงเท่านั้น)
+                var isConfirmLink = decodeURIComponent(url.split('/').pop()) === 'ยืนยันแล้ว';
+                var alreadyConfirmed = $.trim($tr.find('.state-display').text()) === 'ยืนยันแล้ว';
+                if (isConfirmLink && !alreadyConfirmed &&
+                    confirm('ต้องการส่งอีเมลและ SMS ยืนยันการสมัครให้ผู้สมัครด้วยหรือไม่?\n\nตกลง = เปลี่ยนสถานะและส่งอีเมล/SMS\nยกเลิก = เปลี่ยนสถานะอย่างเดียว (ไม่ส่ง)')) {
+                    url += (url.indexOf('?') === -1 ? '?' : '&') + 'notify=1';
+                }
+
                 $.ajax({
                     url: url,
                     method: 'GET',
@@ -1048,6 +1056,10 @@
                     success: function(res) {
                         if (res.success) {
                             $tr.find('.state-display').text(res.state);
+                            if (res.notified) {
+                                alert('ส่งอีเมลยืนยัน: ' + (res.notified.email ? 'สำเร็จ' : 'ไม่สำเร็จ/ไม่มีอีเมล') +
+                                    '\nส่ง SMS ยืนยัน: ' + (res.notified.sms ? 'สำเร็จ' : 'ไม่สำเร็จ/ไม่มีเบอร์มือถือไทย'));
+                            }
                             $tr.find('.updated-by-display').text(res.updated_by ===
                                 'Anonymous' ? 'NA' : res.updated_by);
 

@@ -820,6 +820,7 @@ class CourseController extends Controller
             $apply->save();
         } else {
             $apply = Apply::where("id", $apply_id)->first();
+            $previousState = $apply->state;
             $apply->state = $status;
             // Any non-cancel status reinstates the application: clear the cancel
             // flag so the row leaves the "ยกเลิก" tab (tabs filter on a.cancel IS NULL).
@@ -827,11 +828,24 @@ class CourseController extends Controller
             $apply->cancel_at = null;
             $apply->updated_by = $admin->name;
             $apply->save();
+
+            // แอดมินเลือก "ส่ง" จากป๊อปอัปตอนเปลี่ยนเป็นยืนยันแล้ว → ส่งอีเมล/SMS ยืนยันให้ผู้สมัคร
+            // (เฉพาะคำขอจากหน้ารายชื่อผู้สมัครของแอดมิน (ajax) และสถานะเปลี่ยนจริง ไม่ใช่ยืนยันอยู่แล้ว)
+            if ($status == 'ยืนยันแล้ว' && $previousState !== 'ยืนยันแล้ว'
+                && request()->boolean('notify') && (request()->ajax() || request()->wantsJson())) {
+                try {
+                    $notified = app(\App\Services\ApplyNotifier::class)->sendConfirmedNotice($apply);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error("Admin confirm notice failed for apply {$apply->id}: " . $e->getMessage());
+                    $notified = ['email' => false, 'sms' => false];
+                }
+            }
         }
 
         if (request()->ajax() || request()->wantsJson()) {
             return response()->json([
                 'success' => true,
+                'notified' => $notified ?? null,
                 'state' => $apply->state,
                 'role' => $apply->role,
                 'cancelled' => (int) $apply->cancel === 1,
