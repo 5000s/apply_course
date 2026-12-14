@@ -262,6 +262,8 @@
                             </div>
                         </div>
 
+                        {{-- อีเมลภาษาไทยไม่แสดงหมายเหตุ (ยกเลิก 10 วัน / กระบอกน้ำ); หน้าเว็บและอีเมลอังกฤษยังแสดง --}}
+                        @if (!(isset($is_email) && $lang === 'th'))
                         <div class="mb-4 text-muted small">
                             <p class="fw-bold mb-1">{{ $txt['note_header'] }}</p>
                             <p>
@@ -271,6 +273,7 @@
                                 {!! $txt['note_water'] !!}
                             </p>
                         </div>
+                        @endif
 
                         @include('apply.partials.rule_images')
 
