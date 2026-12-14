@@ -29,6 +29,8 @@
                 'arrive_before' => 'ผู้ปฏิบัติควรมาถึงก่อนเวลา :time ของวันเริ่มคอร์ส',
                 'emergency_notice' =>
                     'กรณีเกิดเหตุฉุกเฉินจนไม่สามารถเข้าร่วมคอร์สได้ กรุณาแจ้งเจ้าหน้าที่มูลนิธิฯ ที่หมายเลข :phone ทั้งนี้ มูลนิธิฯ ขอสงวนสิทธิ์งดรับสมัครเข้าร่วมคอร์สในอนาคต หากไม่มาเข้าคอร์สโดยไม่แจ้งล่วงหน้า',
+                'van_notice' =>
+                    'หากท่านประสงค์เดินทางไปธรรมสถานด้วยรถตู้สาธารณะที่มูลนิธิฯ จัดให้ กรุณาจองที่นั่งล่วงหน้าที่เบอร์โทรศัพท์มูลนิธิฯ :phone',
                 'regards' => 'ด้วยความนับถือ',
                 'team' => 'ทีมงาน',
                 'back_home' => 'กลับสู่หน้าหลัก',
@@ -56,6 +58,8 @@
                 'arrive_before' => 'Participants should arrive before :time on the first day of the course',
                 'emergency_notice' =>
                     'In the event of an emergency that prevents attendance, please notify the staff at :phone The Foundation reserves the right to deny course registration in the future to those who fail to attend without prior notice.',
+                'van_notice' =>
+                    'If you prefer to travel to the retreat by the public van provided by the Foundation, please reserve your seat in advance at the Foundation phone number :phone',
                 'regards' => 'Best Regards,',
                 'team' => 'Team',
                 'back_home' => 'Back to Home',
@@ -72,6 +76,11 @@
         // กล่องเหลือง: กรณีฉุกเฉินแจ้งเบอร์ของสถานที่ (ไม่มีเบอร์ = เบอร์มูลนิธิฯ)
         $emergencyPhone = trim((string) ($location->phone ?? '')) ?: $txt['fallback_phone'];
         $noticeParts = explode(':phone', $txt['emergency_notice']);
+
+        // สระบุรี: แจ้งผู้สมัครที่ต้องการเดินทางด้วยรถตู้สาธารณะของมูลนิธิฯ ให้จองที่นั่งที่เบอร์มูลนิธิฯ
+        $vanNotice = ($location->id ?? null) === \App\Models\Course::LOCATION_SARABURI
+            ? str_replace(':phone', $txt['fallback_phone'], $txt['van_notice'])
+            : null;
 
         $member = $apply->member;
         $course = $apply->course;
@@ -165,6 +174,9 @@
                                 <br>
                                 {{ trim($noticeParts[1] ?? '') }}
                             </p>
+                            @if ($vanNotice)
+                                <p class="mt-3 mb-0 fs-5">{{ $vanNotice }}</p>
+                            @endif
                         </div>
 
                         <div class="mb-4">
