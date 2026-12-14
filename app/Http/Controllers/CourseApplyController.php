@@ -219,7 +219,7 @@ class CourseApplyController extends Controller
             'lang'       => $lang,
             'applyViaLine' => $applyViaLine,
             // รูปกฎระเบียบตามชนิดคอร์ส (ชุดเดียวกับที่แนบท้ายอีเมล) แสดงในการ์ดกฎระเบียบ
-            'rule_images' => app(ApplyNotifier::class)->ruleImages($course),
+            'rule_images' => app(ApplyNotifier::class)->ruleImages($course, $lang),
             'vm' => [
                 'place_name' => $placeName,
                 'place_name_en' => $placeNameEn,

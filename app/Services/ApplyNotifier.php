@@ -150,10 +150,12 @@ class ApplyNotifier
      * รูปกฎระเบียบตามชนิดคอร์ส (ไฟล์อยู่ที่ public/images/rules)
      * ใช้ทั้งท้ายอีเมลสมัครคอร์ส (src = cid: ฝังด้วย Content-ID) และหน้าสมัคร apply.direct (url)
      * วิปัสสนา (> 6 วัน) = กฎวิปัสสนา, คอร์ส 1 วัน = กฎทั่วไป + การแต่งกายคอร์ส 1 วัน, นอกนั้น = กฎทั่วไป
+     * ภาษาอังกฤษ: กฎวิปัสสนา / กฎทั่วไปฉบับภาษาอังกฤษ (กฎทั่วไปฉบับอังกฤษรวมการแต่งกายคอร์ส 1 วันไว้แล้ว
+     * จึงไม่แนบรูปการแต่งกายคอร์ส 1 วันซึ่งเป็นภาษาไทย)
      *
      * @return array<int, array{cid: string, path: string, src: string, url: string, alt: string, width: ?int, height: ?int}>
      */
-    public function ruleImages(Course $course): array
+    public function ruleImages(Course $course, string $lang = 'th'): array
     {
         $image = function (string $file, string $alt) {
             $cid = pathinfo($file, PATHINFO_FILENAME) . '@bodhidhammayan';
@@ -171,6 +173,12 @@ class ApplyNotifier
                 'height' => $size ? $size[1] : null,
             ];
         };
+
+        if ($lang === 'en') {
+            return $course->isVipassana()
+                ? [$image('rules_vipassana_en.jpg', 'Rules and Guidelines for Participating in the Vipassana Meditation Retreat')]
+                : [$image('rules_general_en.jpg', 'Rules & Guidelines for Retreat Participants')];
+        }
 
         if ($course->isVipassana()) {
             return [$image('rules_vipassana.jpg', 'กฎระเบียบและข้อปฏิบัติในการเข้ารับการอบรมวิปัสสนากรรมฐาน')];
@@ -213,7 +221,7 @@ class ApplyNotifier
                 ? ($courseCategory->show_name ?? $course->category)
                 : ($courseCategory->show_name_en ?? $courseCategory->show_name ?? $course->category);
 
-            $ruleImages = $withRuleImages ? $this->ruleImages($course) : [];
+            $ruleImages = $withRuleImages ? $this->ruleImages($course, $lang) : [];
 
             (new GmailApiService())->sendEmail($member->email, "{$subject} - {$courseTitle}", $view, array_merge([
                 'apply' => $apply,
