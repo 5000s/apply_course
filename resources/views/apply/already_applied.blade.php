@@ -99,7 +99,9 @@
                         </form>
                     @else
                         <form method="POST" action="{{ route('apply.direct.cancel', [$course->id, $member->id]) }}"
-                            onsubmit="return confirm('{{ $t['confirm_cancel'] }}');">
+                            data-confirm="{{ $t['confirm_cancel'] }}" data-confirm-danger
+                            data-confirm-ok="{{ $isTh ? 'ยืนยัน' : 'Confirm' }}"
+                            data-confirm-cancel="{{ $isTh ? 'ไม่ยกเลิก' : 'Keep it' }}">
                             @csrf
                             <input type="hidden" name="lang" value="{{ $lang }}">
                             <button type="submit" class="btn btn-primary btn-lg">{{ $t['cancel'] }}</button>

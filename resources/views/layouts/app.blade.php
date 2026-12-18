@@ -19,6 +19,10 @@
 
     <!-- Custom Styles -->
     <link href="{{ asset('css/app.css') }}" rel="stylesheet">
+
+    <!-- SweetAlert2 แทน confirm()/alert() ของเบราว์เซอร์ -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{{ asset('js/swal-helpers.js') }}"></script>
 </head>
 
 <body>
@@ -122,6 +126,13 @@
                                     <li>
                                         <a class="dropdown-item" href="{{ route('calendar.index') }}">จัดการปฏิทิน</a>
                                     </li>
+                                    @if (\App\Services\UserAccessPolicy::canManageUsers(Auth::user()->role))
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a class="dropdown-item fw-semibold"
+                                                href="{{ route('admin.users.index') }}">จัดการผู้ใช้ระบบ (superadmin)</a>
+                                        </li>
+                                    @endif
                                 </ul>
                             </li>
                         @endif

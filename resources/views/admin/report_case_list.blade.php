@@ -118,13 +118,13 @@
                             // alert(response.message);
                         } else {
                             // If not successful for some business logic reason, revert toggle
-                            alert('ไม่สามารถอัพเดทสถานะได้');
+                            swalAlert('ไม่สามารถอัพเดทสถานะได้', 'error');
                             $checkbox.prop('checked', !isChecked);
                         }
                     },
                     error: function(err) {
                         console.error('Error toggling solve status', err);
-                        alert('เกิดข้อผิดพลาดในการเชื่อมต่อกับเซิร์ฟเวอร์');
+                        swalAlert('เกิดข้อผิดพลาดในการเชื่อมต่อกับเซิร์ฟเวอร์', 'error');
                         // Revert the toggle on UI because request failed
                         $checkbox.prop('checked', !isChecked);
                     },

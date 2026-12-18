@@ -36,7 +36,7 @@
                         <a href="{{ route('teams.edit', $team->id) }}" class="btn btn-warning btn-sm">Edit</a>
                         <form action="{{ route('teams.destroy', $team->id) }}" method="POST" class="d-inline">
                             @csrf @method('DELETE')
-                            <button class="btn btn-danger btn-sm" onclick="return confirm('Delete this team?')">Delete</button>
+                            <button class="btn btn-danger btn-sm" data-confirm="ยืนยันลบทีมนี้?" data-confirm-danger>Delete</button>
                         </form>
                     </td>
                 </tr>

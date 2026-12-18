@@ -12,6 +12,7 @@
 */
 
 use App\Http\Controllers\AdminMemberController;
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\SheltersController;
 use App\Http\Controllers\ApplyController;
 use App\Http\Controllers\AuthController;
@@ -153,6 +154,17 @@ Route::prefix('admin')->middleware('auth', 'admin')->group(function () {
     // ตั้งค่าจำนวนรับ (course_limit) ต่อ ประเภทคอร์ส x สถานที่
     Route::get('course-limits', [CourseLimitController::class, 'index'])->name('admin.courseLimits');
     Route::post('course-limits', [CourseLimitController::class, 'save'])->name('admin.courseLimits.save');
+
+    // จัดการผู้ใช้ระบบ (เฉพาะ superadmin): กำหนด role / สิทธิ์ admin, editor / เพิ่มผู้ใช้ / ตั้งรหัสผ่านใหม่
+    Route::middleware('superadmin')->prefix('users')->name('admin.users.')->group(function () {
+        Route::get('/', [AdminUserController::class, 'index'])->name('index');
+        Route::get('create', [AdminUserController::class, 'create'])->name('create');
+        Route::get('member-search', [AdminUserController::class, 'memberSearch'])->name('memberSearch');
+        Route::post('/', [AdminUserController::class, 'store'])->name('store');
+        Route::get('{user}/edit', [AdminUserController::class, 'edit'])->name('edit');
+        Route::put('{user}', [AdminUserController::class, 'update'])->name('update');
+        Route::put('{user}/password', [AdminUserController::class, 'resetPassword'])->name('password');
+    });
 
     // Team-Member CRUD (all in TeamController)
     Route::prefix('teams/{team}')->name('teammembers.')->group(function () {

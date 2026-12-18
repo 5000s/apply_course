@@ -469,12 +469,12 @@
 
                         } else {
                             $btn.prop('disabled', false).text('เลือกคนนี้');
-                            alert('บันทึกไม่สำเร็จ');
+                            swalAlert('บันทึกไม่สำเร็จ', 'error');
                         }
                     })
                     .fail(function(){
                         $btn.prop('disabled', false).text('เลือกคนนี้');
-                        alert('เกิดข้อผิดพลาดในการเชื่อมโยง');
+                        swalAlert('เกิดข้อผิดพลาดในการเชื่อมโยง', 'error');
                     });
             });
         })();

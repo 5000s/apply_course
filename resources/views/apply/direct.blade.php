@@ -794,7 +794,7 @@
                 // let phone = $('#phone').val();
 
                 if (!firstName || !lastName || !birthDate) {
-                    alert(TRANS.js_fill_all);
+                    swalAlert(TRANS.js_fill_all, 'warning');
                     return;
                 }
 
@@ -954,7 +954,7 @@
             let email = $('#modal-email').val();
 
             if (!phone) {
-                alert(TRANS.modal_phone_req);
+                swalAlert(TRANS.modal_phone_req, 'warning');
                 return;
             }
 
@@ -1011,7 +1011,7 @@
                 },
                 error: function(err) {
                     console.error(err);
-                    alert(TRANS.modal_error);
+                    swalAlert(TRANS.modal_error, 'error');
                     btn.prop('disabled', false).text(oldText);
                 }
             });

@@ -48,6 +48,11 @@
                                 <li><a class="dropdown-item" href="{{ route('admin.import.sheet.buttons') }}">นำเข้าจาก
                                         Google Sheet</a></li>
                                 <li><a class="dropdown-item" href="{{ route('calendar.index') }}">จัดการปฏิทิน</a></li>
+                                @if (\App\Services\UserAccessPolicy::canManageUsers(Auth::user()->role))
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item fw-semibold" href="{{ route('admin.users.index') }}">จัดการผู้ใช้ระบบ
+                                            (superadmin)</a></li>
+                                @endif
                             </ul>
 
                             <!-- Fallback script for early click before Bootstrap JS is fully loaded -->

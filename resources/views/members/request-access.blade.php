@@ -76,19 +76,21 @@
                 var birthYear = $('#birth_year').val().trim();
                 var gender = $('#gender').val().trim();
 
+                var errors = [];
                 if (firstName.length <= 2 || lastName.length <= 2) {
-                    event.preventDefault();
-                    alert('{{ __('messages.name_length_error') }}');
+                    errors.push(@json(__('messages.name_length_error')));
                 }
-
                 if (birthYear === '') {
-                    event.preventDefault();
-                    alert('{{ __('messages.select_birth_year_error') }}');
+                    errors.push(@json(__('messages.select_birth_year_error')));
+                }
+                if (gender === '') {
+                    errors.push(@json(__('messages.select_gender_error')));
                 }
 
-                if (gender === '') {
+                // แสดงทุกข้อผิดพลาดใน popup เดียว (SweetAlert แสดงได้ทีละอัน)
+                if (errors.length) {
                     event.preventDefault();
-                    alert('{{ __('messages.select_gender_error') }}');
+                    swalAlert(errors.join('\n'), 'warning');
                 }
             });
 
