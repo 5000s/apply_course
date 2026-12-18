@@ -969,7 +969,7 @@ class CourseApplyController extends Controller
 
         // Auto Confirm (กฎทั้งหมดอยู่ใน CourseAutoConfirmService):
         // - คอร์สวิปัสสนา: ศิษย์ใหม่ที่ยังไม่เคยเข้าวิปัสสนา → รอเจ้าหน้าที่ยืนยัน
-        // - นอกนั้น: ที่นั่งที่ยืนยันแล้วยังไม่ถึง 50% → ยืนยันทันที, ที่เหลือรอตัดรอบ 7 วันก่อนเริ่มคอร์ส
+        // - นอกนั้น: ที่นั่งที่ยืนยันแล้วยังไม่ถึง 80% (วิปัสสนาศิษย์เก่า 50%) → ยืนยันทันที, ที่เหลือรอตัดรอบ 7 วันก่อนเริ่มคอร์ส
         try {
             $isNeedConfirm = !app(CourseAutoConfirmService::class)->shouldAutoConfirmOnApply($course, $member);
         } catch (\Throwable $e) {
