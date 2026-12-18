@@ -263,7 +263,7 @@
                                 @if (isset($course) &&
                                         \App\Models\Apply::where('course_id', $course->id)->where('state', '!= ', 'ยกเลิกสมัคร')->count() == 0)
                                     <button type="button" class="btn btn-danger ms-2"
-                                        onclick="if(confirm('คุณต้องการลบคอร์สนี้ใช่หรือไม่?')) { document.getElementById('delete-course-form').submit(); }">
+                                        onclick="swalConfirm('คุณต้องการลบคอร์สนี้ใช่หรือไม่?', {danger: true}).then(function (ok) { if (ok) { document.getElementById('delete-course-form').submit(); } })">
                                         Delete Course
                                     </button>
                                 @else

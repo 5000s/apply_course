@@ -56,7 +56,7 @@
                                         <a href="{{ route('shelters.edit', $shelter->id) }}"
                                             class="btn btn-secondary btn-sm">แก้ไข</a>
                                         <form action="{{ route('shelters.destroy', $shelter->id) }}" method="POST"
-                                            onsubmit="return confirm('ยืนยันการลบ?');">
+                                            data-confirm="ยืนยันการลบ?" data-confirm-danger>
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-danger btn-sm">ลบ</button>

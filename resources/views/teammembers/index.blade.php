@@ -25,7 +25,7 @@
                            class="btn btn-sm btn-warning">Edit</a>
                         <form action="{{ route('teammembers.destroy', [$team->id, $member->id]) }}" method="POST" class="d-inline">
                             @csrf @method('DELETE')
-                            <button class="btn btn-sm btn-danger" onclick="return confirm('Remove member?')">Delete</button>
+                            <button class="btn btn-sm btn-danger" data-confirm="ยืนยันนำสมาชิกออกจากทีม?" data-confirm-danger>Delete</button>
                         </form>
                     </td>
                 </tr>

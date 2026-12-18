@@ -749,7 +749,7 @@
                         $('#modal-remark').prop('checked', false);
                     })
                     .fail(function(xhr) {
-                        alert('บันทึกไม่สำเร็จ: ' + xhr.responseText);
+                        swalAlert('บันทึกไม่สำเร็จ: ' + xhr.responseText, 'error');
                     });
             });
 
@@ -822,10 +822,10 @@
 
                         $('#modal-shelter').prop('checked', false);
                     } else {
-                        alert('ผิดพลาดในการบันทึกข้อมูลที่พัก');
+                        swalAlert('ผิดพลาดในการบันทึกข้อมูลที่พัก', 'error');
                     }
                 }).fail(function(xhr) {
-                    alert('บันทึกไม่สำเร็จ: ' + xhr.responseText);
+                    swalAlert('บันทึกไม่สำเร็จ: ' + xhr.responseText, 'error');
                 });
             });
 
@@ -861,7 +861,7 @@
                 var phoneVal = $inputPhone.val().trim();
 
                 if (!nameVal && !phoneVal) {
-                    alert('กรุณากรอกชื่อ หรือเบอร์โทรอย่างน้อยหนึ่งช่อง');
+                    swalAlert('กรุณากรอกชื่อ หรือเบอร์โทรอย่างน้อยหนึ่งช่อง', 'warning');
                     return;
                 }
 
@@ -887,7 +887,7 @@
                     error: function(err) {
                         $loading.addClass('hidden');
                         console.error(err);
-                        alert('เกิดข้อผิดพลาดขณะค้นหา');
+                        swalAlert('เกิดข้อผิดพลาดขณะค้นหา', 'error');
                     }
                 });
             }
@@ -922,10 +922,14 @@
             $tableBody.on('click', '.btn-select-member', function() {
                 var memId = $(this).data('id');
                 var memName = $(this).data('name');
-                if (!confirm('ยืนยันเพิ่มคุณ "' + memName + '" เข้าสู่คอร์สนี้?')) {
-                    return;
-                }
+                swalConfirm('ยืนยันเพิ่มคุณ "' + memName + '" เข้าสู่คอร์สนี้?').then(function(ok) {
+                    if (ok) {
+                        addExistingMember(memId);
+                    }
+                });
+            });
 
+            function addExistingMember(memId) {
                 // Call add endpoint
                 $.post("{{ route('admin.courses.addExistingMember') }}", {
                         _token: "{{ csrf_token() }}",
@@ -937,7 +941,7 @@
                             // alert(res.message);
                             location.reload(); // reload to see new applicant
                         } else {
-                            alert('ไม่สามารถเพิ่มได้: ' + res.message);
+                            swalAlert('ไม่สามารถเพิ่มได้: ' + res.message, 'error');
                         }
                     })
                     .fail(function(xhr) {
@@ -945,9 +949,9 @@
                         if (xhr.responseJSON && xhr.responseJSON.message) {
                             msg += ': ' + xhr.responseJSON.message;
                         }
-                        alert(msg);
+                        swalAlert(msg, 'error');
                     });
-            });
+            }
 
             // --- DATE EDIT MODAL LOGIC ---
             $('#myTable').on('click', '.btn-date-edit', function() {
@@ -967,7 +971,7 @@
                 var leaveDate = $('#date-edit-leave').val();
 
                 if (joinDate > leaveDate) {
-                    alert('วันเริ่มเข้าร่วมต้องไม่มากกว่าวันจบการเข้าร่วม');
+                    swalAlert('วันเริ่มเข้าร่วมต้องไม่มากกว่าวันจบการเข้าร่วม', 'warning');
                     return;
                 }
 
@@ -1018,7 +1022,7 @@
                             // Optional flash or alert
                             // alert(res.message);
                         } else {
-                            alert('ผิดพลาด: ' + (res.message || 'ไม่ทราบสาเหตุ'));
+                            swalAlert('ผิดพลาด: ' + (res.message || 'ไม่ทราบสาเหตุ'), 'error');
                         }
                     },
                     error: function(xhr) {
@@ -1026,7 +1030,7 @@
                         if (xhr.responseJSON && xhr.responseJSON.message) {
                             msg += ': ' + xhr.responseJSON.message;
                         }
-                        alert(msg);
+                        swalAlert(msg, 'error');
                     }
                 });
             });
@@ -1038,22 +1042,63 @@
                 var url = $btn.attr('href');
                 var $tr = $btn.closest('tr');
 
-                // เปลี่ยนเป็น "ยืนยันแล้ว": ถามแอดมินว่าจะส่งอีเมล/SMS ยืนยันให้ผู้สมัครหรือไม่ (ส่งเมื่อกดตกลงเท่านั้น)
-                var isConfirmLink = decodeURIComponent(url.split('/').pop()) === 'ยืนยันแล้ว';
-                var alreadyConfirmed = $.trim($tr.find('.state-display').text()) === 'ยืนยันแล้ว';
-                if (isConfirmLink && !alreadyConfirmed &&
-                    confirm('ต้องการส่งอีเมลและ SMS ยืนยันการสมัครให้ผู้สมัครด้วยหรือไม่?\n\nตกลง = เปลี่ยนสถานะและส่งอีเมล/SMS\nยกเลิก = เปลี่ยนสถานะอย่างเดียว (ไม่ส่ง)')) {
-                    url += (url.indexOf('?') === -1 ? '?' : '&') + 'notify=1';
+                // เปลี่ยนเป็น "ยืนยันแล้ว" / "ยกเลิกสมัคร": ถามแอดมินว่าจะส่งอีเมล/SMS แจ้งผู้สมัครด้วยหรือไม่ (ส่งเมื่อเลือกส่งเท่านั้น)
+                var targetStatus = decodeURIComponent(url.split('/').pop());
+                var currentState = $.trim($tr.find('.state-display').text());
+                var askKind = null;
+                if (targetStatus === 'ยืนยันแล้ว' && currentState !== 'ยืนยันแล้ว') {
+                    askKind = 'confirm';
+                } else if (targetStatus === 'ยกเลิกการสมัคร' && currentState !== 'ยกเลิกสมัคร') {
+                    askKind = 'cancel';
+                }
+                if (!askKind) {
+                    updateStatus(url, $tr);
+                    return;
                 }
 
-                // เปลี่ยนเป็น "ยกเลิกสมัคร": ถามแอดมินว่าจะส่งอีเมล/SMS แจ้งยกเลิกให้ผู้สมัครทันทีหรือไม่ (ส่งเมื่อกดตกลงเท่านั้น)
-                var isCancelLink = decodeURIComponent(url.split('/').pop()) === 'ยกเลิกการสมัคร';
-                var alreadyCancelled = $.trim($tr.find('.state-display').text()) === 'ยกเลิกสมัคร';
-                if (isCancelLink && !alreadyCancelled &&
-                    confirm('ต้องการส่งอีเมลและ SMS แจ้งการยกเลิกให้ผู้สมัครทันทีด้วยหรือไม่?\n\nตกลง = ยกเลิกการสมัครและส่งอีเมล/SMS\nยกเลิก = ยกเลิกการสมัครอย่างเดียว (ไม่ส่ง)')) {
-                    url += (url.indexOf('?') === -1 ? '?' : '&') + 'notify=1';
-                }
+                askNotify(askKind).then(function(choice) {
+                    if (choice === 'notify') {
+                        updateStatus(url + (url.indexOf('?') === -1 ? '?' : '&') + 'notify=1', $tr);
+                    } else if (choice === 'silent') {
+                        updateStatus(url, $tr);
+                    }
+                    // choice === 'cancel': ไม่เปลี่ยนสถานะ
+                });
+            });
 
+            // ถามว่าจะส่งอีเมล/SMS แจ้งผู้สมัครด้วยไหม → 'notify' | 'silent' | 'cancel'
+            // kind: 'confirm' = ยืนยันการสมัคร, 'cancel' = แจ้งยกเลิก
+            function askNotify(kind) {
+                var isCancel = kind === 'cancel';
+                var statusLabel = isCancel ? 'ยกเลิกสมัคร' : 'ยืนยันแล้ว';
+                var questionText = isCancel
+                    ? 'ต้องการส่งอีเมลและ SMS แจ้งการยกเลิกให้ผู้สมัครทันทีด้วยหรือไม่?'
+                    : 'ต้องการส่งอีเมลและ SMS ยืนยันการสมัครให้ผู้สมัครด้วยหรือไม่?';
+                if (typeof Swal === 'undefined') {
+                    var notify = confirm(questionText + '\n\nตกลง = เปลี่ยนสถานะและส่งอีเมล/SMS\nยกเลิก = เปลี่ยนสถานะอย่างเดียว (ไม่ส่ง)');
+                    return Promise.resolve(notify ? 'notify' : 'silent');
+                }
+                return Swal.fire({
+                    title: 'เปลี่ยนสถานะเป็น "' + statusLabel + '"',
+                    text: questionText,
+                    icon: 'question',
+                    showDenyButton: true,
+                    showCancelButton: true,
+                    confirmButtonText: 'เปลี่ยนสถานะ + ส่งอีเมล/SMS',
+                    denyButtonText: 'เปลี่ยนสถานะอย่างเดียว',
+                    cancelButtonText: 'ยกเลิก',
+                    confirmButtonColor: '#c9a750',
+                    denyButtonColor: '#6c757d',
+                    cancelButtonColor: '#adb5bd'
+                }).then(function(result) {
+                    if (result.isConfirmed) {
+                        return 'notify';
+                    }
+                    return result.isDenied ? 'silent' : 'cancel';
+                });
+            }
+
+            function updateStatus(url, $tr) {
                 $.ajax({
                     url: url,
                     method: 'GET',
@@ -1066,8 +1111,8 @@
                             $tr.find('.state-display').text(res.state);
                             if (res.notified) {
                                 var noticeLabel = res.cancelled ? 'แจ้งยกเลิก' : 'ยืนยัน';
-                                alert('ส่งอีเมล' + noticeLabel + ': ' + (res.notified.email ? 'สำเร็จ' : 'ไม่สำเร็จ/ไม่มีอีเมล') +
-                                    '\nส่ง SMS ' + noticeLabel + ': ' + (res.notified.sms ? 'สำเร็จ' : 'ไม่สำเร็จ/ไม่มีเบอร์มือถือไทย'));
+                                swalAlert('ส่งอีเมล' + noticeLabel + ': ' + (res.notified.email ? 'สำเร็จ' : 'ไม่สำเร็จ/ไม่มีอีเมล') +
+                                    '\nส่ง SMS ' + noticeLabel + ': ' + (res.notified.sms ? 'สำเร็จ' : 'ไม่สำเร็จ/ไม่มีเบอร์มือถือไทย'), 'info');
                             }
                             $tr.find('.updated-by-display').text(res.updated_by ===
                                 'Anonymous' ? 'NA' : res.updated_by);
@@ -1094,7 +1139,7 @@
                                 table.row($tr).remove().draw(false);
                             }
                         } else {
-                            alert('ผิดพลาด: ' + (res.message || 'ไม่ทราบสาเหตุ'));
+                            swalAlert('ผิดพลาด: ' + (res.message || 'ไม่ทราบสาเหตุ'), 'error');
                         }
                     },
                     error: function(xhr) {
@@ -1102,10 +1147,10 @@
                         if (xhr.responseJSON && xhr.responseJSON.message) {
                             msg += ': ' + xhr.responseJSON.message;
                         }
-                        alert(msg);
+                        swalAlert(msg, 'error');
                     }
                 });
-            });
+            }
 
         });
     </script>

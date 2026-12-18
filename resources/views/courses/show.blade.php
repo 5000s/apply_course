@@ -186,7 +186,7 @@
             if (file) {
                 const fileSizeMB = file.size / (1024 * 1024);
                 if (fileSizeMB > 2) {
-                    alert(@json(__('apply.upload_error_size')));
+                    swalAlert(@json(__('apply.upload_error_size')), 'warning');
                     fileInput.value = "";
                     preview.innerHTML = "";
                     applyBtn.disabled = true;
@@ -206,7 +206,7 @@
                     preview.innerHTML = `<object data="${URL.createObjectURL(file)}" type="application/pdf" width="100%" height="600px"></object>`;
                     applyBtn.disabled = false;
                 } else {
-                    alert("ไฟล์ที่รองรับ: PNG, JPG, JPEG, PDF");
+                    swalAlert("ไฟล์ที่รองรับ: PNG, JPG, JPEG, PDF", 'warning');
                     fileInput.value = "";
                     preview.innerHTML = "";
                     applyBtn.disabled = true;

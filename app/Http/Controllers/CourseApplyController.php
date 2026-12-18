@@ -25,6 +25,8 @@ use App\Services\ApplyNotifier;
 use App\Services\CourseAutoConfirmService;
 use App\Services\EmailService;
 use App\Services\GmailApiService;
+use App\Services\VipassanaGapChecker;
+use App\Services\VipassanaGapPolicy;
 
 class CourseApplyController extends Controller
 {
@@ -407,91 +409,15 @@ class CourseApplyController extends Controller
                     ->withInput();
             }
 
+        }
 
-            if ($course->location_id == 1) {
-                $passVipassanaSaraburyCourseCategoryID = [1, 3, 4, 8, 12, 15, 16];
-
-                $vipassanaSaraburyCoursesApply = Apply::where('member_id', $member->id)
-                    ->whereHas('course', function ($q) use ($passVipassanaSaraburyCourseCategoryID) {
-                        $q->whereIn('category_id', $passVipassanaSaraburyCourseCategoryID);
-                        $q->where('location_id', 1);
-                    })
-                    ->where('role', "ผู้เข้าอบรม")
-                    ->whereIn('state', ['ผ่านการอบรม', 'ยื่นใบสมัคร'])
-                    ->get();
-
-                $date_start_limit = Carbon::parse($course->date_start)->subDays(365);
-                $date_end_limit = Carbon::parse($course->date_start)->addDays(365);
-                $vipassanaSaraburyCourses = Course::whereIn('category_id', $passVipassanaSaraburyCourseCategoryID)
-                    ->where('location_id', 1)
-                    ->where('date_start', '>', $date_start_limit)
-                    ->where('date_end', '<', $date_end_limit)
-                    ->orderBy('date_start', 'asc')
-                    ->get();
-
-                $courseInRangeApply = [];
-                $courseInRangeApplyCourses = [];
-                $courseIndex = 99;
-
-
-                foreach ($vipassanaSaraburyCourses as $index => $vipassanaSaraburyCourse) {
-                    if ($vipassanaSaraburyCourse->id == $course->id) {
-                        $courseIndex = $index;
-                    }
-
-                    foreach ($vipassanaSaraburyCoursesApply as $index2 => $vipassanaSaraburyCourseApply) {
-                        if ($vipassanaSaraburyCourseApply->course_id == $vipassanaSaraburyCourse->id) {
-                            $courseInRangeApply[] = $index;
-                            $courseInRangeApplyCourses[] = $vipassanaSaraburyCourse;
-                        }
-                    }
-                }
-
-                $is_range_course_more_than_4 = true;
-
-                foreach ($courseInRangeApply as $index2 => $courseInRangeApply2) {
-                    if (abs($courseInRangeApply2 - $courseIndex) <= 4) {
-                        $is_range_course_more_than_4 = false;
-                    }
-                }
-                $is_special_shelter = false;
-
-                $shelter = Shelter::where('member_id', $member->id)->first();
-                if ($shelter) {
-                    $is_special_shelter = true;
-                }
-
-                if (!$is_range_course_more_than_4 && $is_special_shelter == false && $isAdmin == false) {
-
-                    $emailButton = '<br><a href="mailto:info@bodhidhammayan.org" class="btn btn-success btn-lg mt-2">'
-                        . '<i class="bi bi-envelope-fill me-2"></i> info@bodhidhammayan.org'
-                        . '</a>';
-
-                    $message_eng =  "You have registered for less than 4 consecutive Vipassana meditation courses. Please take a break of at least 4 courses.";
-                    $message_eng .= "<br>If you need to attend the course, please register via Email.";
-                    $message_eng .= $emailButton;
-
-                    $index = 1;
-                    foreach ($courseInRangeApplyCourses as $courseInRangeApplyCourse) {
-                        $message_eng .= "<br> " . $index++ . ". " . $courseInRangeApplyCourse->getCourseLongDateTxtEnAttribute();
-                    }
-
-
-                    $message_th = "คุณได้มีการลงสมัครคอร์ส วิปัสสนากรรมฐาน ติดกันน้อยกว่า 4 คอร์ส กรุณาเว้นระยะห่างอย่างน้อย 4 คอร์ส";
-                    $message_th .= "<br>ถ้ามีความจำเป็นต้องเข้าคอร์ส โปรดสมัครผ่าน Email";
-                    $message_th .= $emailButton;
-
-                    $index = 1;
-                    foreach ($courseInRangeApplyCourses as $courseInRangeApplyCourse) {
-                        $message_th .= "<br> " . $index++ . ". " . $courseInRangeApplyCourse->getCourseLongDateTxtAttribute();
-                    }
-
-                    $message = $lang == 'en' ? $message_eng : $message_th;
-
-                    return back()
-                        ->withErrors(['course_id' => $message])  // หรือข้อความอื่น
-                        ->withInput();
-                }
+        // คอร์สวิปัสสนาแก่งคอย: ต้องเข้าคอร์สที่สมัครไว้ก่อน และเว้นอย่างน้อย 4 คอร์ส (แอดมินไม่ถูกจำกัด)
+        if (!$isAdmin) {
+            $gapError = app(VipassanaGapChecker::class)->violationMessage($course, $member, $lang ?: 'th');
+            if ($gapError) {
+                return back()
+                    ->withErrors(['course_id' => $gapError])
+                    ->withInput();
             }
         }
 
@@ -1009,12 +935,24 @@ class CourseApplyController extends Controller
             return redirect()->route('apply.direct', ['course_id' => $course_id, 'lang' => $request->input('lang', 'th')]);
         }
 
+        // คอร์สวิปัสสนาแก่งคอย: ตรวจซ้ำตอนบันทึก (หน้านี้ถูกเรียกตรงได้ เช่น ปุ่มสมัครอีกครั้ง)
+        if (!(Auth::user()?->admin == 1)) {
+            $lang = $request->input('lang') ?: 'th';
+            $gapError = app(VipassanaGapChecker::class)->violationMessage($course, $member, $lang);
+            if ($gapError) {
+                return redirect()->route('apply.direct', ['course_id' => $course_id, 'lang' => $lang])
+                    ->withErrors(['course_id' => $gapError])
+                    ->withInput();
+            }
+        }
+
 
         // Create Apply Data
         if (!$apply) {
             $apply = new Apply();
             $apply->member_id = $member_id;
             $apply->course_id = $course_id;
+            $apply->role = VipassanaGapPolicy::PARTICIPANT_ROLE;
             $apply->created_by = "USER";
             $apply->updated_by = "USER";
         }
