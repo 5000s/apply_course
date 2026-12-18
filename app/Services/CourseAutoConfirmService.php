@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
  * ระบบ Auto Confirm ใบสมัครคอร์ส
  *
  * ก่อนตัดรอบ (สมัครก่อนเริ่มคอร์สมากกว่า 7 วัน) — ตัดสินตอนกดสมัคร:
- *   - คอร์สวิปัสสนา (> 6 วัน): ศิษย์วิปัสสนาแล้ว + ที่นั่งที่ยืนยันแล้วยังไม่ถึง 50% → ยืนยันทันที
+ *   - คอร์สวิปัสสนา (> 6 วัน): ศิษย์วิปัสสนาแล้ว + ที่นั่งที่ยืนยันแล้วยังไม่ถึง 80% → ยืนยันทันที
  *                              ยังไม่เคยเข้าวิปัสสนา → รอเจ้าหน้าที่ยืนยัน
  *   - คอร์สสั้น (อานาฯ / การเดินทางสู่จิตใจ): ที่นั่งที่ยืนยันแล้วยังไม่ถึง 80% → ยืนยันทันที
  *
@@ -123,10 +123,7 @@ class CourseAutoConfirmService
         if ($course->isPastApplyCutoff()) {
             $percent = CourseSeatPolicy::FULL_PERCENT;
         } else {
-            // คอร์สวิปัสสนา (ศิษย์เก่า) 50% / คอร์สอื่น 80%
-            $percent = $course->isVipassana()
-                ? CourseSeatPolicy::EARLY_CONFIRM_PERCENT
-                : CourseSeatPolicy::EARLY_CONFIRM_PERCENT_OTHER;
+            $percent = CourseSeatPolicy::EARLY_CONFIRM_PERCENT;
         }
 
         return CourseSeatPolicy::hasSeat(
