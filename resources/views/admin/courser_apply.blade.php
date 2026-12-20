@@ -670,6 +670,11 @@
                         format: {
                             body: function(data, row, col, node) {
                                 var $cell = $(node);
+                                // รถตู้: ส่งออก Y หรือว่าง (ไม่ส่งออกขีด "–" ที่ใช้แสดงบนหน้าจอ)
+                                var $van = $cell.find('.toggle-van');
+                                if ($van.length) {
+                                    return $van.attr('data-van') === 'yes' ? 'Y' : '';
+                                }
                                 // if this cell has a .remark-display inside, export only that
                                 var $disp = $cell.find('.remark-display');
                                 if ($disp.length) {
