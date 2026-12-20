@@ -3,7 +3,8 @@
 namespace Tests\Unit;
 
 use App\Services\SmsSender;
-use PHPUnit\Framework\TestCase;
+use App\Models\Member;
+use Tests\TestCase;
 
 class SmsSenderTest extends TestCase
 {
@@ -19,6 +20,8 @@ class SmsSenderTest extends TestCase
     {
         return [
             'with leading 0' => ['0625565246', '0625565246'],
+            'with spaces' => ['062 556 5246', '0625565246'],
+            'without leading 0, with spaces' => ['62 556 5246', '0625565246'],
             'with dashes' => ['062-556-5246', '0625565246'],
             'without leading 0 (9 digits)' => ['625565246', '0625565246'],
             'without leading 0, starts with 8' => ['812345678', '0812345678'],
@@ -32,5 +35,40 @@ class SmsSenderTest extends TestCase
             'empty' => ['', null],
             'null' => [null, null],
         ];
+    }
+
+    private function member(?string $phone, ?string $phoneNew = null): Member
+    {
+        $member = new Member();
+        $member->phone = $phone;
+        $member->phone_new = $phoneNew;
+
+        return $member;
+    }
+
+    public function test_member_mobile_single_number(): void
+    {
+        $this->assertSame('0625565246', (new SmsSender())->memberMobile($this->member('062 556 5246')));
+    }
+
+    public function test_member_mobile_uses_first_valid_number_when_phone_holds_two(): void
+    {
+        $this->assertSame('0812345678', (new SmsSender())->memberMobile($this->member('0812345678 , 0898765432')));
+    }
+
+    public function test_member_mobile_skips_foreign_number_and_uses_thai_one(): void
+    {
+        $this->assertSame('0625565246', (new SmsSender())->memberMobile($this->member('+44 7911 123456 , 625565246')));
+    }
+
+    public function test_member_mobile_falls_back_to_phone_new(): void
+    {
+        $this->assertSame('0898765432', (new SmsSender())->memberMobile($this->member('+44 7911 123456', '0898765432')));
+    }
+
+    public function test_member_mobile_null_when_no_thai_mobile(): void
+    {
+        $this->assertNull((new SmsSender())->memberMobile($this->member('+44 7911 123456', '021174063')));
+        $this->assertNull((new SmsSender())->memberMobile(null));
     }
 }

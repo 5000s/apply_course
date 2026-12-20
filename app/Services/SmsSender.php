@@ -38,7 +38,17 @@ class SmsSender
             return null;
         }
 
-        return $this->normalizeThaiMobile($member->phone) ?? $this->normalizeThaiMobile($member->phone_new);
+        // phone / phone_new อาจเก็บหลายเบอร์คั่นด้วย "," (เช่น "เบอร์เดิม , เบอร์ใหม่") → ลองทีละเบอร์ตามลำดับที่เก็บ
+        foreach ([$member->phone, $member->phone_new] as $stored) {
+            foreach (explode(',', (string) $stored) as $item) {
+                $mobile = $this->normalizeThaiMobile($item);
+                if ($mobile !== null) {
+                    return $mobile;
+                }
+            }
+        }
+
+        return null;
     }
 
     public function send(string $phone, string $message): bool
