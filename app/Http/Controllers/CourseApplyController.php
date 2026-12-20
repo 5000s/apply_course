@@ -640,11 +640,8 @@ class CourseApplyController extends Controller
             return false;
         }
 
-        if (!preg_match('/^[0-9]{9}$/', $phone)) {
-            return false;
-        }
-
-        return true;
+        // ใช้กฎเดียวกับตัวส่ง SMS (SmsSender::isValidContactPhone): เบอร์แรกต้องเป็นตัวเลข 9 หลัก / มือถือไทย / เบอร์ต่างชาติ +
+        return app(\App\Services\SmsSender::class)->isValidContactPhone($phone);
     }
 
     public function newApply($member_id, $course_id, $van, $shelter)

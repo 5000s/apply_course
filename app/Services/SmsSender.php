@@ -52,6 +52,31 @@ class SmsSender
     }
 
     /**
+     * เบอร์ติดต่อที่เก็บไว้ (เบอร์แรกของ members.phone) ใช้ได้หรือไม่ — ใช้ตัดสินว่าต้องให้ผู้สมัครกรอกข้อมูลเพิ่มหรือไม่
+     * ผ่านถ้าเป็น: ตัวเลข 9 หลัก (รูปแบบเดิม / ไม่มี 0 นำหน้า), มือถือไทยที่ส่ง SMS ได้ (0XXXXXXXXX, +66), หรือเบอร์ต่างชาติ +XX 9-15 หลัก
+     */
+    public function isValidContactPhone(?string $storedPhone): bool
+    {
+        $items = array_values(array_filter(array_map('trim', explode(',', (string) $storedPhone)), 'strlen'));
+        if ($items === []) {
+            return false;
+        }
+
+        $first = $items[0];
+        $digits = preg_replace('/\D+/', '', $first);
+
+        if (preg_match('/^\d{9}$/', preg_replace('/[-\s]/', '', $first))) {
+            return true;
+        }
+
+        if ($this->normalizeThaiMobile($first) !== null) {
+            return true;
+        }
+
+        return str_starts_with($first, '+') && strlen($digits) >= 9 && strlen($digits) <= 15;
+    }
+
+    /**
      * หลังส่ง SMS สำเร็จ: เบอร์ที่ใช้ส่งได้จริงควรเป็นเบอร์แรกของ members.phone ในรูปแบบ 0XXXXXXXXX
      * คืนค่า phone ใหม่ (เบอร์ที่ใช้ได้ , เบอร์อื่นที่เหลือตามเดิม) หรือ null ถ้าไม่ต้องแก้
      * (เบอร์แรกเป็นเบอร์นี้ในรูปตัวเลขล้วนอยู่แล้ว ขีด/เว้นวรรคอย่างเดียวไม่ถือว่าต้องแก้)

@@ -95,4 +95,33 @@ class SmsSenderTest extends TestCase
             'duplicate forms of the same number collapse' => ['625565246 , 0625565246', '0625565246', '0625565246'],
         ];
     }
+
+    /**
+     * @dataProvider validContactPhoneProvider
+     */
+    public function test_is_valid_contact_phone(?string $stored, bool $expected): void
+    {
+        $this->assertSame($expected, (new SmsSender())->isValidContactPhone($stored));
+    }
+
+    public function validContactPhoneProvider(): array
+    {
+        return [
+            'legacy 9 digits (no leading 0)' => ['625565246', true],
+            'legacy 9 digits with spaces' => ['62 556 5246', true],
+            'Thai mobile with leading 0' => ['0625565246', true],
+            'Thai mobile with dashes' => ['062-556-5246', true],
+            'Thai mobile +66' => ['+66 62 556 5246', true],
+            'two numbers, first valid' => ['0625565246 , 0898765432', true],
+            'foreign number' => ['+44 7911 123456', true],
+            'two numbers, first foreign' => ['+44 7911 123456 , 625565246', true],
+            'Thai landline with 0 (10 digits, not mobile)' => ['0211740634', false],
+            'too short' => ['62556524', false],
+            'too long without +' => ['06255652461234', false],
+            'letters' => ['abcdefghi', false],
+            'foreign too short' => ['+1234', false],
+            'empty' => ['', false],
+            'null' => [null, false],
+        ];
+    }
 }
