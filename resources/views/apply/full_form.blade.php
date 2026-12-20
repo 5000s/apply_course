@@ -738,10 +738,8 @@
                         </div>
                     </div>
 
-                    {{-- วิธีการเดินทาง (เฉพาะคอร์สวิปัสสนา + แก่งคอย) --}}
-                    @if (
-                        \Illuminate\Support\Str::contains($course_cat->show_name ?? '', 'วิปัสสนา') &&
-                            \Illuminate\Support\Str::contains($vm['place_name'] ?? '', 'แก่งคอย'))
+                    {{-- วิธีการเดินทาง (ทุกคอร์สที่แก่งคอย) --}}
+                    @if (\Illuminate\Support\Str::contains($vm['place_name'] ?? '', 'แก่งคอย'))
                         {{-- input hidden --}}
                         <input type="hidden" name="no_update" value="1">
 

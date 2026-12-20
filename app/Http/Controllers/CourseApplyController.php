@@ -569,10 +569,8 @@ class CourseApplyController extends Controller
 
 
         $need_more_info = false;
-        if (
-            Str::contains($courseCat->show_name ?? '', 'วิปัสสนา') &&
-            Str::contains($vm['place_name'] ?? '', 'แก่งคอย')
-        ) {
+        // ทุกคอร์สที่แก่งคอย: ไปหน้าแบบฟอร์มเต็มเพื่อเลือกวิธีการเดินทาง (เดินทางเอง / รถตู้)
+        if (Str::contains($vm['place_name'] ?? '', 'แก่งคอย')) {
             $need_more_info = true;
         }
 
