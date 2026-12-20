@@ -845,6 +845,15 @@ class CourseApplyController extends Controller
 
             // ถ้าเลือกรหัสประเทศที่ไม่ใช่ไทย ให้เติมรหัสประเทศไว้หน้าเบอร์
             $countryCode = trim((string) $request->input('phone_country_code'));
+
+            // เบอร์ไทย (+66): กรอกเฉพาะตัวเลขแต่ไม่ขึ้นต้นด้วย 0 (เช่น 625565246) → เติม 0 นำหน้า
+            // (หน้าเว็บเติมให้แล้ว นี่คือกันพลาดกรณีไม่ได้ใช้ JavaScript)
+            if ($newPhone != "" && ($countryCode === '' || $countryCode === '+66')) {
+                $compactPhone = preg_replace('/[-\s]/', '', $newPhone);
+                if (preg_match('/^\d{8,10}$/', $compactPhone) && !str_starts_with($compactPhone, '0') && !str_starts_with($compactPhone, '66')) {
+                    $newPhone = '0' . $newPhone;
+                }
+            }
             if ($newPhone != "" && $countryCode != "" && $countryCode != '+66') {
                 $newPhone = $countryCode . ' ' . $newPhone;
             }

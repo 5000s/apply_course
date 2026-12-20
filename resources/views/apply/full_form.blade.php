@@ -784,9 +784,30 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // เบอร์ไทย (+66): ถ้ากรอกเฉพาะตัวเลขและไม่ขึ้นต้นด้วย 0 ให้เติม 0 นำหน้าอัตโนมัติ (เช่น 625565246 → 0625565246)
+            // ไม่แตะเบอร์ที่ขึ้นต้นด้วย + หรือ 66 (กรอกรหัสประเทศมาเอง) และไม่แตะเมื่อเลือกรหัสประเทศอื่น
+            const phoneCountrySel = document.getElementById('phone_country_code');
+            const phoneNumberInput = document.querySelector('input[name="phone"]');
+            const addThaiLeadingZero = function() {
+                if (!phoneNumberInput || !phoneCountrySel) return;
+                if (phoneCountrySel.value !== (phoneCountrySel.dataset.thaiCode || '+66')) return;
+                const raw = phoneNumberInput.value.trim();
+                const compact = raw.replace(/[-\s]/g, '');
+                if (/^\d{8,10}$/.test(compact) && !compact.startsWith('0') && !compact.startsWith('66')) {
+                    phoneNumberInput.value = '0' + raw;
+                }
+            };
+            if (phoneNumberInput) {
+                phoneNumberInput.addEventListener('blur', addThaiLeadingZero);
+            }
+            if (phoneCountrySel) {
+                phoneCountrySel.addEventListener('change', addThaiLeadingZero);
+            }
+
             const form = document.getElementById('applicationForm');
             if (form) {
                 form.addEventListener('submit', function(e) {
+                    addThaiLeadingZero();
                     const lang = "{{ $lang ?? 'th' }}"; // 'th' or 'en'
                     let missingFields = [];
                     let invalidFields = [];
