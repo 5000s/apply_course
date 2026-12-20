@@ -51,6 +51,26 @@ class SmsSender
         return null;
     }
 
+    /**
+     * หลังส่ง SMS สำเร็จ: เบอร์ที่ใช้ส่งได้จริงควรเป็นเบอร์แรกของ members.phone ในรูปแบบ 0XXXXXXXXX
+     * คืนค่า phone ใหม่ (เบอร์ที่ใช้ได้ , เบอร์อื่นที่เหลือตามเดิม) หรือ null ถ้าไม่ต้องแก้
+     * (เบอร์แรกเป็นเบอร์นี้ในรูปตัวเลขล้วนอยู่แล้ว ขีด/เว้นวรรคอย่างเดียวไม่ถือว่าต้องแก้)
+     */
+    public function promotedPhone(?string $storedPhone, string $mobile): ?string
+    {
+        $items = array_values(array_filter(array_map('trim', explode(',', (string) $storedPhone)), 'strlen'));
+
+        if ($items !== [] && $this->normalizeThaiMobile($items[0]) === $mobile
+            && preg_replace('/\D+/', '', $items[0]) === $mobile) {
+            return null;
+        }
+
+        $others = array_values(array_filter($items, fn($item) => $this->normalizeThaiMobile($item) !== $mobile));
+        $new = implode(' , ', array_merge([$mobile], $others));
+
+        return $new === trim((string) $storedPhone) ? null : $new;
+    }
+
     public function send(string $phone, string $message): bool
     {
         $url    = config('services.smskub.url');

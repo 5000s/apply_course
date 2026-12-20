@@ -321,6 +321,37 @@ class ApplyNotifier
             ':phone' => SmsSender::CONTACT_PHONE,
         ], $extra));
 
-        return $this->sms->send($phone, $message);
+        $sent = $this->sms->send($phone, $message);
+
+        if ($sent) {
+            $this->rememberWorkingPhone($apply->member, $phone);
+        }
+
+        return $sent;
+    }
+
+    /**
+     * ส่ง SMS สำเร็จแล้ว → เก็บเบอร์ที่ใช้ได้จริงเป็นเบอร์แรกของ members.phone (รูปแบบ 0XXXXXXXXX)
+     * เพื่อให้เบอร์ที่ขาด 0 หรือมีหลายเบอร์ ถูกใช้ถูกตัวตั้งแต่ครั้งต่อไป; ผิดพลาดไม่กระทบการส่ง SMS
+     */
+    private function rememberWorkingPhone(?Member $member, string $mobile): void
+    {
+        if (!$member) {
+            return;
+        }
+
+        try {
+            $new = $this->sms->promotedPhone($member->phone, $mobile);
+            if ($new === null) {
+                return;
+            }
+
+            $old = $member->phone;
+            $member->phone = $new;
+            $member->save();
+            Log::info('Member phone updated after successful SMS', ['member_id' => $member->id, 'old' => $old, 'new' => $new]);
+        } catch (\Throwable $e) {
+            Log::warning('Could not update member phone after SMS', ['member_id' => $member->id ?? null, 'error' => $e->getMessage()]);
+        }
     }
 }

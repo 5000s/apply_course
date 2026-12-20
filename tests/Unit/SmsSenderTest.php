@@ -71,4 +71,28 @@ class SmsSenderTest extends TestCase
         $this->assertNull((new SmsSender())->memberMobile($this->member('+44 7911 123456', '021174063')));
         $this->assertNull((new SmsSender())->memberMobile(null));
     }
+
+    /**
+     * @dataProvider promotedPhoneProvider
+     */
+    public function test_promoted_phone(?string $stored, string $mobile, ?string $expected): void
+    {
+        $this->assertSame($expected, (new SmsSender())->promotedPhone($stored, $mobile));
+    }
+
+    public function promotedPhoneProvider(): array
+    {
+        return [
+            'already first, digits only' => ['0625565246', '0625565246', null],
+            'already first, with dashes (format only)' => ['062-556-5246', '0625565246', null],
+            'already first with another number after' => ['0625565246 , 0898765432', '0625565246', null],
+            'missing leading 0' => ['625565246', '0625565246', '0625565246'],
+            '+66 form' => ['+66 62 556 5246', '0625565246', '0625565246'],
+            'working number is second' => ['0812345678 , 0625565246', '0625565246', '0625565246 , 0812345678'],
+            'foreign first, Thai second' => ['+44 7911 123456 , 625565246', '0625565246', '0625565246 , +44 7911 123456'],
+            'came from phone_new, stored phone unusable' => ['+44 7911 123456', '0898765432', '0898765432 , +44 7911 123456'],
+            'empty stored phone' => [null, '0898765432', '0898765432'],
+            'duplicate forms of the same number collapse' => ['625565246 , 0625565246', '0625565246', '0625565246'],
+        ];
+    }
 }
