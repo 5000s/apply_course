@@ -15,12 +15,17 @@ class SmsSender
     const CONTACT_PHONE = '02-117-4063';
 
     // รับเฉพาะเบอร์มือถือไทย 0[689]XXXXXXXX (แปลง +66/66 ให้)
+    // เบอร์ที่เก็บไว้โดยไม่มี 0 นำหน้า (9 หลัก เช่น 625565246) จะเติม 0 ให้ที่นี่ตอนส่งเท่านั้น ไม่แก้ข้อมูลที่เก็บ
     public function normalizeThaiMobile(?string $phone): ?string
     {
-        $digits = preg_replace('/\D+/', '', (string) $phone);
+        $raw = trim((string) $phone);
+        $digits = preg_replace('/\D+/', '', $raw);
 
         if (str_starts_with($digits, '66') && strlen($digits) === 11) {
             $digits = '0' . substr($digits, 2);
+        } elseif (strlen($digits) === 9 && preg_match('/^[689]/', $digits) && !str_starts_with($raw, '+')) {
+            // ไม่เติมให้เบอร์ที่ขึ้นต้นด้วย + (รหัสประเทศอื่น)
+            $digits = '0' . $digits;
         }
 
         return preg_match('/^0[689]\d{8}$/', $digits) ? $digits : null;
