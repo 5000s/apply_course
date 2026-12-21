@@ -857,26 +857,9 @@ class CourseApplyController extends Controller
                 $member->contact_via = $request->boolean('allow_whatsapp') ? 'whatsapp' : null;
             }
 
-            if ($newPhone != "") {
-                $oldPhone = trim((string) $member->phone);
-                // เทียบแบบ canonical: เอาเฉพาะตัวเลข ตัดรหัสประเทศไทย (66) และ 0 นำหน้า
-                // เพื่อให้ 0897xxxx88 = 897xxxx88 = 66897xxxx88 ถือเป็นเบอร์เดียวกัน
-                $normalize = function ($p) {
-                    $d = preg_replace('/\D+/', '', (string) $p);
-                    if (str_starts_with($d, '66')) {
-                        $d = substr($d, 2);
-                    }
-                    return ltrim($d, '0');
-                };
-                $existingNormalized = array_map($normalize, array_filter(array_map('trim', explode(',', $oldPhone))));
-
-                if ($oldPhone === "" || in_array($normalize($newPhone), $existingNormalized, true)) {
-                    $member->phone = $oldPhone === "" ? $newPhone : $oldPhone;
-                } else {
-                    $member->phone = $oldPhone . ' , ' . $newPhone;
-                }
-            }
-            $member->phone_new = trim($request->input('phone_2')) != "" ? $request->input('phone_2') : $member->phone_new;
+            // เบอร์ใหม่เป็นเบอร์หลักแทนที่เบอร์เดิม เบอร์เดิมย้ายไปเป็นเบอร์สำรอง (phone_2)
+            app(\App\Services\MemberPhoneUpdater::class)
+                ->apply($member, (string) $newPhone, (string) $request->input('phone_2'));
             $member->line = trim($request->input('line')) != "" ? $request->input('line') : $member->line;
             $member->nationality = trim($request->input('nationality')) != "" ? $request->input('nationality') : $member->nationality;
             $member->province = trim($request->input('province')) != "" ? $request->input('province') : $member->province;
