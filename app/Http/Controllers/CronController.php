@@ -82,7 +82,10 @@ class CronController extends Controller
 
         $affectedRows = \App\Models\Course::where('state', 'เปิดรับสมัคร')
             ->whereDate('date_start', '<=', $today)
-            ->update(['state' => 'ปิดรับสมัคร']);
+            ->update([
+                'state' => 'ปิดรับสมัคร',
+                'note' => \App\Models\Course::autoCloseNote(\App\Models\Course::NOTE_COURSE_DAY),
+            ]);
 
         return response()->json([
             'message' => "Updated $affectedRows courses to 'ปิดรับสมัคร'",

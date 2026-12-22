@@ -174,6 +174,10 @@ class CourseAutoConfirmService
         $tomorrow = $today->copy()->addDay()->toDateString();
 
         $courses = Course::where('state', '!=', self::COURSE_CANCELLED)
+            // แอดมินเปิดรับสมัครอีกครั้งเองหลังตัดรอบ → ไม่ปิดซ้ำ/ไม่ยืนยัน-ยกเลิกอัตโนมัติ จนถึงวันเริ่มคอร์ส
+            ->where(fn($q) => $q->where('state', '!=', self::COURSE_OPEN)
+                ->orWhereNull('note')
+                ->orWhere('note', 'not like', Course::NOTE_REOPENED_PREFIX . '%'))
             ->where(function ($q) use ($startDate, $tomorrow) {
                 $q->whereDate('date_start', $startDate)
                     ->orWhere(fn($late) => $late->where('state', self::COURSE_OPEN)
@@ -219,6 +223,7 @@ class CourseAutoConfirmService
             $summary['closed'] = true;
             if (!$dryRun) {
                 $course->state = self::COURSE_CLOSED;
+                $course->note = Course::autoCloseNote(Course::NOTE_CUTOFF);
                 $course->save();
             }
         }

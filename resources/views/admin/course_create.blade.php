@@ -219,6 +219,13 @@
                                         {{ old('state', $course->state ?? '') == 'ยกเลิกคอร์ส' ? 'selected' : '' }}>
                                         ยกเลิกคอร์ส</option>
                                 </select>
+                                <small class="form-text text-muted d-block">
+                                    ระบบปิดรับสมัครอัตโนมัติก่อนเริ่มคอร์ส {{ \App\Models\Course::APPLY_CUTOFF_DAYS }} วัน
+                                    — ถ้าเลือก "เปิดรับสมัคร" หลังจากนั้น จะเปิดค้างไว้จนถึงวันเริ่มคอร์ส
+                                </small>
+                                @if (!empty($course->note))
+                                    <small class="form-text d-block">บันทึกล่าสุด: {{ $course->note }}</small>
+                                @endif
                             </div>
 
                             <!-- description -->

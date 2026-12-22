@@ -166,7 +166,7 @@ class CourseApplyController extends Controller
         }
 
         // ตัดรอบ 7 วันก่อนเริ่มคอร์ส → ปิดรับสมัครออนไลน์ (หน้าแสดงช่องทางติดต่อมูลนิธิฯ แทนฟอร์ม)
-        if ($isOpen && $course->isPastApplyCutoff()) {
+        if ($isOpen && $course->isOnlineApplyClosed()) {
             $isOpen = false;
             $state  = 'ใกล้เริ่มแล้ว';
         }
@@ -502,7 +502,7 @@ class CourseApplyController extends Controller
         }
 
         // ตัดรอบ 7 วันก่อนเริ่มคอร์ส → กลับไปหน้าสมัคร ซึ่งจะแสดงว่าปิดรับสมัครออนไลน์แล้ว
-        if ($isOpen && $course->isPastApplyCutoff()) {
+        if ($isOpen && $course->isOnlineApplyClosed()) {
             $isOpen = false;
             $state  = 'ใกล้เริ่มแล้ว';
         }
@@ -931,7 +931,8 @@ class CourseApplyController extends Controller
         }
 
         // ตัดรอบ 7 วันก่อนเริ่มคอร์สแล้ว → ไม่รับใบสมัครออนไลน์ (กันกรณีเปิดฟอร์มค้างไว้ก่อนตัดรอบ)
-        if ($course->isPastApplyCutoff()) {
+        // เว้นแต่แอดมินเปิดรับสมัครอีกครั้งเอง
+        if ($course->isOnlineApplyClosed()) {
             return redirect()->route('apply.direct', ['course_id' => $course_id, 'lang' => $request->input('lang', 'th')]);
         }
 
