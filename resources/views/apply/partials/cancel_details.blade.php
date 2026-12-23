@@ -25,18 +25,18 @@
     $locationName = $isTh ? $location->show_name ?? '' : $location->show_name_en ?? ($location->show_name ?? '');
 @endphp
 
-<div class="card bg-light border-0 mb-4">
-    <div class="card-body">
-        <h5 class="fw-bold mb-3">{{ $isTh ? 'รายละเอียด' : 'Details' }}</h5>
-        <table class="table table-borderless mb-0">
+<div class="card bg-light border-0 mb-4" style="background: #f8f9fa; border-radius: 6px; margin-bottom: 24px;">
+    <div class="card-body" style="padding: 16px;">
+        <h5 class="fw-bold mb-3" style="font-weight: 700; margin: 0 0 16px;">{{ $isTh ? 'รายละเอียด' : 'Details' }}</h5>
+        <table class="table table-borderless mb-0" style="width: 100%; border-collapse: collapse;">
             <tbody>
                 <tr>
-                    <th scope="row" style="width: 140px;">{{ $isTh ? 'ชื่อผู้สมัคร :' : 'Applicant Name :' }}</th>
-                    <td>{{ $namePrefix ? $namePrefix . ' ' : '' }}{{ $member->name }} {{ $member->surname }}</td>
+                    <th scope="row" style="width: 140px; padding: 8px; text-align: left; vertical-align: top;">{{ $isTh ? 'ชื่อผู้สมัคร :' : 'Applicant Name :' }}</th>
+                    <td style="padding: 8px; vertical-align: top;">{{ $namePrefix ? $namePrefix . ' ' : '' }}{{ $member->name }} {{ $member->surname }}</td>
                 </tr>
                 <tr>
-                    <th scope="row">{{ $isTh ? 'คอร์สที่สมัคร :' : 'Applied Course :' }}</th>
-                    <td>
+                    <th scope="row" style="padding: 8px; text-align: left; vertical-align: top;">{{ $isTh ? 'คอร์สที่สมัคร :' : 'Applied Course :' }}</th>
+                    <td style="padding: 8px; vertical-align: top;">
                         {{ $courseTitle }} <br>
                         {{ $locationName }} <br>
                         {{ $isTh ? 'วันที่' : 'Date' }} {{ $dateStr }}
