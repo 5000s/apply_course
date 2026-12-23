@@ -379,9 +379,12 @@
                 @endif
 
                 <form id="applicationForm" method="POST"
-                    action="{{ route('apply.form.confirm', [$course->id, $member->id]) }}">
+                    action="{{ route('apply.form.confirm', [$course->id, $member->exists ? $member->id : 'new']) }}">
                     @csrf
                     @method('PUT')
+                    @if (!empty($pending_token))
+                        <input type="hidden" name="pending_token" value="{{ $pending_token }}">
+                    @endif
                     <input type="hidden" name="lang" value="{{ $lang }}">
                     <input type="hidden" name="full_form" value="1">
 

@@ -22,6 +22,7 @@ use function Symfony\Component\String\b;
 use App\Models\ReportCase;
 use App\Models\Shelter;
 use App\Services\ApplyNotifier;
+use App\Services\PendingMember;
 use App\Services\CourseAutoConfirmService;
 use App\Services\EmailService;
 use App\Services\GmailApiService;
@@ -325,10 +326,29 @@ class CourseApplyController extends Controller
             $member = null;
         }
 
+        $pendingToken = null;
+
         if (!$member) {
-            $member = $this->createMember($gender, $firstname, $lastname, $birth_date, $phone, $email, $code, true);
-            $member->buddhism = $buddhism;
-            $member->save();
+            // ผู้สมัครใหม่: ยังไม่สร้างสมาชิกจนกว่าจะกดยืนยันที่ฟอร์มเต็ม (กันสมาชิกขยะจากคนที่กรอกไม่จบ/กดซ้ำ)
+            // ยกเว้นมีสมาชิกที่ชื่อ-เพศ-วันเกิดตรงกันเป๊ะอยู่แล้ว ก็ใช้แถวเดิมเหมือนเดิม
+            $member = $this->findExactMember($gender, $firstname, $lastname, $birth_date);
+
+            if ($member) {
+                $member->buddhism = $buddhism;
+                $member->save();
+            } else {
+                $member = $this->buildPendingMember($gender, $firstname, $lastname, $birth_date, $phone, $code, $buddhism);
+                $pendingToken = app(PendingMember::class)->encode([
+                    'gender' => $gender,
+                    'firstname' => $firstname,
+                    'lastname' => $lastname,
+                    'birth_date' => $birth_date,
+                    'phone' => $phone,
+                    'buddhism' => $buddhism,
+                    'course_id' => $course->id,
+                ]);
+            }
+
             $member_new = true;
         } else {
             // update เบา ๆ เผื่อข้อมูลใหม่กว่า
@@ -349,13 +369,14 @@ class CourseApplyController extends Controller
             }
         }
 
-        $apply = $this->newApply($member->id, $course->id, 0, "ทั่วไป");
+        // สมาชิกที่ยังไม่บันทึก (id ว่าง) ยังไม่มีใบสมัคร ห้ามเอา member_id = null ไปค้น
+        $apply = $member->exists ? $this->newApply($member->id, $course->id, 0, "ทั่วไป") : null;
 
         // 4) Prepare View Model (Same as directApply)
         $courseCat = CourseCategory::findOrFail($course->category_id);
 
         // ถ้าสมาชิกเดิมเคยสมัครคอร์สนี้แล้ว (ทุกสถานะ รวมยกเลิก) → แสดงหน้าสรุปเดิม + ปุ่มยกเลิก/สมัครอีกครั้ง
-        if (!$member_new) {
+        if (!$member_new && $member->exists) {
             $existingApply = Apply::where('member_id', $member->id)
                 ->where('course_id', $course->id)
                 ->orderByDesc('id')
@@ -412,7 +433,8 @@ class CourseApplyController extends Controller
         }
 
         // คอร์สวิปัสสนาแก่งคอย: ต้องเข้าคอร์สที่สมัครไว้ก่อน และเว้นอย่างน้อย 4 คอร์ส (แอดมินไม่ถูกจำกัด)
-        if (!$isAdmin) {
+        // (สมาชิกที่ยังไม่บันทึกยังไม่มีประวัติให้ตรวจ จะตรวจซ้ำตอน directConfirm หลังสร้างสมาชิก)
+        if (!$isAdmin && $member->exists) {
             $gapError = app(VipassanaGapChecker::class)->violationMessage($course, $member, $lang ?: 'th');
             if ($gapError) {
                 return back()
@@ -455,7 +477,7 @@ class CourseApplyController extends Controller
             // ผ่านคอร์ส 1 วันครบ 3 ครั้งแล้ว ไม่ให้สมัคร ให้สมัครคอร์ส 3-4 วันแทน
             $oneDayCategoryIds = CourseCategory::where('day', '<', 1)->pluck('id');
 
-            $oneDayPassedCount = Apply::where('member_id', $member->id)
+            $oneDayPassedCount = !$member->exists ? 0 : Apply::where('member_id', $member->id)
                 ->where('state', 'ผ่านการอบรม')
                 ->whereHas('course', function ($q) use ($oneDayCategoryIds) {
                     $q->whereIn('category_id', $oneDayCategoryIds);
@@ -560,6 +582,7 @@ class CourseApplyController extends Controller
         $data['member'] = $member;
         $data['member_new'] = $member_new;
         $data['apply'] = $apply;
+        $data['pending_token'] = $pendingToken;
         $data['course_cat'] = $courseCat;
         $data['vm'] = $vm;
         $data['provinces'] = $provinceArray;
@@ -777,19 +800,49 @@ class CourseApplyController extends Controller
         return $code;
     }
 
-    public function createMember($gender, $firstname, $lastname, $birthDate, $phone, $email, $applyCode, $temp = false)
+    // สมาชิกที่ชื่อ นามสกุล เพศ วันเกิด ตรงกันเป๊ะ (ไม่มี = null)
+    private function findExactMember($gender, $firstname, $lastname, $birthDate): ?Member
     {
         $member = Member::findCandidate($gender, $firstname, $lastname, $birthDate);
 
-        if ($member) {
-            if (
-                $member->name == $firstname
-                && $member->surname == $lastname
-                && $member->gender == $gender
-                && $member->birthdate->format('Y-m-d') == $birthDate
-            ) {
-                return $member;
-            }
+        if (
+            $member
+            && $member->name == $firstname
+            && $member->surname == $lastname
+            && $member->gender == $gender
+            && $member->birthdate->format('Y-m-d') == $birthDate
+        ) {
+            return $member;
+        }
+
+        return null;
+    }
+
+    // สมาชิกใหม่ที่ยังไม่บันทึกลงฐานข้อมูล (ใช้แสดงในฟอร์มเต็มเท่านั้น)
+    private function buildPendingMember($gender, $firstname, $lastname, $birthDate, $phone, $applyCode, $buddhism): Member
+    {
+        $member = new Member();
+        $member->gender = $gender;
+        $member->name = $firstname;
+        $member->surname = $lastname;
+        $member->birthdate = $birthDate;
+        $member->phone = $phone;
+        $member->buddhism = $buddhism;
+        $member->status = "ผู้สมัครใหม่";
+        $member->applycode = "$applyCode";
+        $member->created_by = "DIRECT-APPLY";
+        $member->updated_by = "DIRECT-APPLY";
+        $member->is_temp = true;
+
+        return $member;
+    }
+
+    public function createMember($gender, $firstname, $lastname, $birthDate, $phone, $email, $applyCode, $temp = false)
+    {
+        $existing = $this->findExactMember($gender, $firstname, $lastname, $birthDate);
+
+        if ($existing) {
+            return $existing;
         }
 
         $member = new Member();
@@ -825,6 +878,37 @@ class CourseApplyController extends Controller
 
         if ($request->input('no_update') == 1 || $request->input('no_update') == "1") {
             $no_update = true;
+        }
+
+        // ผู้สมัครใหม่ที่ยังไม่เป็นสมาชิก: สร้างสมาชิกตอนนี้ (ตอนกดยืนยันที่ฟอร์มเต็ม) จากข้อมูลในโทเคน
+        if ((string) $member_id === 'new') {
+            $pending = app(PendingMember::class)->decode($request->input('pending_token'));
+
+            if (!$full_form || !$pending || (int) $pending['course_id'] !== (int) $course_id) {
+                $lang = $request->input('lang', 'th');
+
+                return redirect()->route('apply.direct', ['course_id' => $course_id, 'lang' => $lang])
+                    ->withErrors(['course_id' => $lang === 'en'
+                        ? 'Your application session has expired. Please fill in the form again.'
+                        : 'ข้อมูลการสมัครหมดอายุ กรุณากรอกข้อมูลใหม่อีกครั้ง']);
+            }
+
+            $newMember = $this->createMember(
+                $pending['gender'],
+                $pending['firstname'],
+                $pending['lastname'],
+                $pending['birth_date'],
+                $pending['phone'],
+                '',
+                $this->getApplyCode(),
+                true
+            );
+            $newMember->buddhism = $pending['buddhism'];
+            $newMember->save();
+            $member_id = $newMember->id;
+
+            // สมาชิกใหม่ต้องบันทึกข้อมูลจากฟอร์มเต็มเสมอ (ไม่ข้ามการอัปเดตแม้ฟอร์มส่ง no_update มา)
+            $no_update = false;
         }
 
 
