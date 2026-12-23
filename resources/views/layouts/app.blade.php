@@ -23,9 +23,12 @@
     <!-- SweetAlert2 แทน confirm()/alert() ของเบราว์เซอร์ -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="{{ asset('js/swal-helpers.js') }}"></script>
+
+    {{-- หน้าที่ต้องการ CSS เพิ่ม (เช่น ธีมโพธิฯ ในหน้าเข้าสู่ระบบ) --}}
+    @stack('head')
 </head>
 
-<body>
+<body class="@yield('body_class')">
     <div id="app">
         <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
             <div class="container">

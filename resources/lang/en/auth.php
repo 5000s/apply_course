@@ -44,5 +44,10 @@ return [
     'note_title'     => 'Note:',
     'alumni_warning' => 'If you are a returning student or have previously attended a course, creating a new account on this page may duplicate your name and surname, which can cause the registration to fail or, if it succeeds, may result in losing your existing course history.',
 
-
+    // Home / login page
+    'home' => [
+        'place'    => 'Bodhidhammayan',
+        'title'    => 'Meditation Course Registration',
+        'lead'     => 'Log in to apply for courses, check your application status and see your course history.',
+    ],
 ];
