@@ -150,6 +150,16 @@ class Member extends Model
         return $digits;
     }
 
+    /**
+     * ไม่รวมสมาชิกชั่วคราว (is_temp = 1) ที่ระบบสร้างตอนกดสมัครที่หน้า direct แต่ผู้สมัครยังกรอกไม่จบ
+     */
+    public function scopeExcludeTemp($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('is_temp')->orWhere('is_temp', 0);
+        });
+    }
+
     public static function findCandidate($gender, $firstname, $lastname, $birthDate)
     {
         $candidate = self::whereDate('birthdate', $birthDate)
@@ -292,7 +302,9 @@ class Member extends Model
                 }
             })
             ->whereNull('is_delete')->orWhere('is_delete', 0)
-            ->get();
+            ->get()
+            // สมาชิกชั่วคราวที่ยังสมัครไม่จบ ไม่นำมาแสดงให้ผู้สมัครเลือก (กรองหลัง query เพื่อไม่ยุ่งกับเงื่อนไข orWhere ด้านบน)
+            ->reject(fn($m) => (int) $m->is_temp === 1);
 
         return $candidates->filter(function ($m) use ($first, $last, $day, $month, $year) {
             // Helper to calc percent

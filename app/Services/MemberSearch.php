@@ -146,6 +146,7 @@ class MemberSearch
     {
         return Member::query()
             ->select($columns)
+            ->excludeTemp()
             ->where(function ($q) {
                 $q->whereNull('is_delete')->orWhere('is_delete', 0);
             });
