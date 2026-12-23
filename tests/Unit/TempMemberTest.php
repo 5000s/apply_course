@@ -9,6 +9,12 @@ use Tests\TestCase;
 
 class TempMemberTest extends TestCase
 {
+    // ตัดเครื่องหมายคร่อมชื่อคอลัมน์ออก เพื่อให้เทสต์ไม่ขึ้นกับชนิดฐานข้อมูลที่ตั้งไว้ (mysql ใช้ `, sqlite ใช้ ")
+    private function plain(string $sql): string
+    {
+        return str_replace(['`', '"'], '', $sql);
+    }
+
     public function test_cutoff_is_n_days_before_now(): void
     {
         $now = Carbon::parse('2026-12-23 12:00:00');
@@ -27,18 +33,18 @@ class TempMemberTest extends TestCase
 
     public function test_exclude_temp_scope_keeps_null_and_zero_only(): void
     {
-        $sql = Member::query()->excludeTemp()->toSql();
+        $sql = $this->plain(Member::query()->excludeTemp()->toSql());
 
-        $this->assertStringContainsString('`is_temp` is null or `is_temp` = ?', $sql);
+        $this->assertStringContainsString('is_temp is null or is_temp = ?', $sql);
     }
 
     public function test_purge_candidates_are_temp_not_deleted_old_and_without_applies(): void
     {
-        $sql = (new TempMemberPurger())->candidates(7, Carbon::parse('2026-12-23'))->toSql();
+        $sql = $this->plain((new TempMemberPurger())->candidates(7, Carbon::parse('2026-12-23'))->toSql());
 
-        $this->assertStringContainsString('`is_temp` = ?', $sql);
-        $this->assertStringContainsString('`is_delete` is null or `is_delete` = ?', $sql);
-        $this->assertStringContainsString('`created_at` < ?', $sql);
-        $this->assertStringContainsString('not exists (select 1 from `applies`', $sql);
+        $this->assertStringContainsString('is_temp = ?', $sql);
+        $this->assertStringContainsString('is_delete is null or is_delete = ?', $sql);
+        $this->assertStringContainsString('created_at < ?', $sql);
+        $this->assertStringContainsString('not exists (select 1 from applies', $sql);
     }
 }
