@@ -25,6 +25,7 @@ use App\Services\ApplyNotifier;
 use App\Services\CourseAutoConfirmService;
 use App\Services\EmailService;
 use App\Services\GmailApiService;
+use App\Services\TempMemberPurger;
 use App\Services\VipassanaGapChecker;
 use App\Services\VipassanaGapPolicy;
 
@@ -917,6 +918,9 @@ class CourseApplyController extends Controller
         if (!$member) {
             return response()->json(['ok' => false, 'message' => 'ไม่พบข้อมูลสมาชิก'], 404);
         }
+
+        // แถวชั่วคราวที่ members:purge-temp ลบไปแล้ว แต่ผู้สมัครกลับมาสมัครต่อ → คืนสถานะ ไม่ให้หายจากหน้ารายชื่อผู้สมัคร
+        app(TempMemberPurger::class)->restoreIfPurged($member);
 
         // คอร์สสำหรับชาวต่างชาติเท่านั้น: ถ้าชื่อเป็นภาษาไทย ไม่อนุญาตให้สมัคร
         if (!empty($course->only_foreigner) && preg_match('/[\x{0E00}-\x{0E7F}]/u', (string) $member->name)) {

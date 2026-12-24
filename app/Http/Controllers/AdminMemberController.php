@@ -31,7 +31,7 @@ class AdminMemberController extends Controller
         ];
 
         // Base Query
-        $query = Member::query()->where("surname", "!=", "")->where("name", "!=", "");
+        $query = Member::query()->where("surname", "!=", "")->where("name", "!=", "")->excludeTemp();
 
         // Soft delete toggle
         $showDeleted = $request->input('show_deleted', 0);
