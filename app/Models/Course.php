@@ -178,6 +178,18 @@ class Course extends Model
     const LOCATION_ONNUT    = 4; // อ่อนนุช (กรุงเทพ)
     const LOCATION_PHUKET   = 5; // ภูเก็ต
 
+    /** รถตู้ของมูลนิธิฯ (ออกจากอ่อนนุช) มีเฉพาะคอร์สที่สระบุรี */
+    public function hasVan(): bool
+    {
+        return (int) $this->location_id === self::LOCATION_SARABURI;
+    }
+
+    /** ค่า applies.van ที่ควรบันทึกจากฟอร์ม — คอร์สที่ไม่มีรถตู้เป็น "no" เสมอ */
+    public function vanChoice($value): string
+    {
+        return $this->hasVan() && Apply::wantsVan($value) ? Apply::VAN_YES : Apply::VAN_NO;
+    }
+
     /**
      * เวลาเริ่มคอร์สตามสถานที่และจำนวนวัน
      * Course start time by location and duration.

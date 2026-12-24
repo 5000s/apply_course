@@ -738,8 +738,8 @@
                         </div>
                     </div>
 
-                    {{-- วิธีการเดินทาง (ทุกคอร์สที่แก่งคอย) --}}
-                    @if (\Illuminate\Support\Str::contains($vm['place_name'] ?? '', 'แก่งคอย'))
+                    {{-- วิธีการเดินทาง (เฉพาะคอร์สที่มีรถตู้ = สระบุรี) --}}
+                    @if ($course->hasVan())
                         {{-- สมาชิกเดิม: ช่องส่วนใหญ่ถูกซ่อน จึงบันทึกเฉพาะข้อมูลติดต่อ --}}
                         @if ($member_new == false)
                             <input type="hidden" name="no_update" value="1">

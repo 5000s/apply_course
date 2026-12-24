@@ -570,8 +570,8 @@ class CourseApplyController extends Controller
 
 
         $need_more_info = false;
-        // ทุกคอร์สที่แก่งคอย: ไปหน้าแบบฟอร์มเต็มเพื่อเลือกวิธีการเดินทาง (เดินทางเอง / รถตู้)
-        if (Str::contains($vm['place_name'] ?? '', 'แก่งคอย')) {
+        // คอร์สที่มีรถตู้ (สระบุรี): ไปหน้าแบบฟอร์มเต็มเพื่อเลือกวิธีการเดินทาง (เดินทางเอง / รถตู้)
+        if ($course->hasVan()) {
             $need_more_info = true;
         }
 
@@ -902,9 +902,9 @@ class CourseApplyController extends Controller
             $member->save();
         }
 
-        $van = $request->input('van', "no");
         $shelter = "ทั่วไป";
         $course = Course::find($course_id);
+        $van = $course->vanChoice($request->input('van'));
         $location = Location::find($course->location_id);
 
         // Get Course Type

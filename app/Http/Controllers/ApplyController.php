@@ -500,7 +500,7 @@ class ApplyController extends Controller
             $apply = new Apply();
             $apply->member_id = $member_id;
             $apply->course_id = $course_id;
-            $apply->van = $van;
+            $apply->van = $course->vanChoice($van);
             $apply->shelter = $shelter;
             $apply->cancel = null;
             $apply->state = "ยื่นใบสมัคร";
@@ -559,7 +559,7 @@ class ApplyController extends Controller
         $van = $request->input("van");
         $shelter = $request->input("shelter", "ทั่วไป");
 
-        $apply->van = $van;
+        $apply->van = $course->vanChoice($van);
         $apply->shelter = $shelter;
         $apply->save();
 
@@ -700,6 +700,10 @@ class ApplyController extends Controller
         $apply = Apply::find($apply_id);
         if (!$apply) {
             return response()->json(['status' => 'error', 'message' => 'Apply not found'], 404);
+        }
+
+        if (!$apply->course || !$apply->course->hasVan()) {
+            return response()->json(['status' => 'error', 'message' => 'รถตู้มีเฉพาะคอร์สที่สระบุรี'], 422);
         }
 
         $apply->van = $validated['van'];

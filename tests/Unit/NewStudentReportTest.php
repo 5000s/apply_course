@@ -21,6 +21,7 @@ class NewStudentReportTest extends TestCase
                 'course' => 'คอร์สเตโชวิปัสสนา',
                 'location' => 'แก่งคอย',
                 'date_start' => '2026-12-27',
+                'has_van' => true,
                 'van' => 1,
                 'students' => [
                     [

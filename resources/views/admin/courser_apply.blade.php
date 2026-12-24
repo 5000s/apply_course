@@ -175,7 +175,9 @@
                         <td class="text-center " style="display: none;">การศึกษา</td>
                         <td class="text-center eprint">สัญชาติ</td>
                         <td class="text-center eprint" style="width: 20px;">ศิษย์</td>
-                        <td class="text-center eprint" style="width: 20px;">รถตู้</td>
+                        @if ($course->hasVan())
+                            <td class="text-center eprint" style="width: 20px;">รถตู้</td>
+                        @endif
                         <td class="text-center eprint" style="display: none;">ติดต่อทาง</td>
                         <td class="text-center eprint" style="display: none;">โทร</td>
                         <td class="text-center eprint" style="display: none;">อีเมล</td>
@@ -268,6 +270,7 @@
                             <td class="text-center">
                                 {{ $member->status === 'ศิษย์เตโชวิปัสสนา' ? 'O' : 'N' }}
                             </td>
+                            @if ($course->hasVan())
                             <td class="text-center">
                                 @php $wantsVan = \App\Models\Apply::wantsVan($member->van); @endphp
                                 <button type="button"
@@ -275,6 +278,7 @@
                                     data-apply-id="{{ $member->apply_id }}" data-van="{{ $wantsVan ? 'yes' : 'no' }}"
                                     title="คลิกเพื่อเปลี่ยนการใช้รถตู้">{{ $wantsVan ? 'Y' : '–' }}</button>
                             </td>
+                            @endif
 
 
                             <td class="text-left" style="display: none">
