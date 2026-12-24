@@ -49,4 +49,16 @@ class TempMemberPurger
             'updated_by' => self::UPDATED_BY,
         ]);
     }
+
+    /** ยกเลิกการลบ เฉพาะแถวที่คำสั่งนี้เป็นผู้ลบ (แถวที่แอดมินลบเองไม่ถูกแตะ) */
+    public function restoreIfPurged(Member $member): void
+    {
+        if ((int) $member->is_delete !== 1 || $member->updated_by !== self::UPDATED_BY) {
+            return;
+        }
+
+        $member->is_delete = 0;
+        $member->updated_by = 'DIRECT-APPLY';
+        $member->save();
+    }
 }
