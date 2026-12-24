@@ -832,7 +832,7 @@ class CourseApplyController extends Controller
 
             $lang = $request->input('lang');
 
-            $member = Member::find($member_id);
+            $member = Member::findOrFail($member_id);
 
             // no_update (การ์ดวิธีการเดินทาง แก่งคอย): สมาชิกเดิมบันทึกเฉพาะข้อมูลติดต่อที่แก้ไขได้บนหน้า
             // เพราะช่องอื่นถูกซ่อนและอาจเป็นค่าเริ่มต้น — ผู้สมัครใหม่ (is_temp) ต้องบันทึกทั้งหมดเสมอ

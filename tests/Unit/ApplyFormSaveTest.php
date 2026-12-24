@@ -115,6 +115,13 @@ class ApplyFormSaveTest extends TestCase
         $this->assertSame('fresh@example.test', $saved->email);
     }
 
+    public function test_unknown_member_gets_not_found_instead_of_a_crash(): void
+    {
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+
+        app(CourseApplyController::class)->directConfirm(new Request(['full_form' => 1, 'no_update' => 1]), 1, 999);
+    }
+
     public function test_hidden_defaults_do_not_overwrite_a_returning_member(): void
     {
         $member = $this->createMember([

@@ -740,8 +740,10 @@
 
                     {{-- วิธีการเดินทาง (ทุกคอร์สที่แก่งคอย) --}}
                     @if (\Illuminate\Support\Str::contains($vm['place_name'] ?? '', 'แก่งคอย'))
-                        {{-- input hidden --}}
-                        <input type="hidden" name="no_update" value="1">
+                        {{-- สมาชิกเดิม: ช่องส่วนใหญ่ถูกซ่อน จึงบันทึกเฉพาะข้อมูลติดต่อ --}}
+                        @if ($member_new == false)
+                            <input type="hidden" name="no_update" value="1">
+                        @endif
 
                         <div class="card mb-4">
                             <div class="card-header bg-white">
