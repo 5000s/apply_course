@@ -255,6 +255,25 @@ class ApplyNotifier
         return $this->langFor($apply->member);
     }
 
+    /**
+     * โลโก้ท้ายอีเมล (layouts/bodhi) ฝังในอีเมลด้วย Content-ID ไม่ลิงก์รูปจากเว็บ
+     * เพราะ Outlook/Gmail บล็อกรูปภายนอก และไม่รองรับ .avif จึงเห็นเป็นกรอบว่าง
+     *
+     * @return array<string, array{cid: string, path: string}> [knowing_buddha|school_of_life => ...]
+     */
+    private function footerLogos(): array
+    {
+        $logos = [];
+        foreach (['knowing_buddha', 'school_of_life'] as $name) {
+            $path = public_path("images/email/{$name}.png");
+            if (is_file($path)) {
+                $logos[$name] = ['cid' => "{$name}@bodhidhammayan", 'path' => $path];
+            }
+        }
+
+        return $logos;
+    }
+
     private function sendCourseEmail(Apply $apply, string $view, string $subject, string $lang, array $extra, bool $withRuleImages): bool
     {
         $member = $apply->member;
@@ -274,6 +293,7 @@ class ApplyNotifier
                 : ($courseCategory->show_name_en ?? $courseCategory->show_name ?? $course->category);
 
             $ruleImages = $withRuleImages ? $this->ruleImages($course, $lang) : [];
+            $footerLogos = $this->footerLogos();
 
             (new GmailApiService())->sendEmail($member->email, "{$subject} - {$courseTitle}", $view, array_merge([
                 'apply' => $apply,
@@ -283,7 +303,8 @@ class ApplyNotifier
                 'lang' => $lang,
                 'is_email' => true,
                 'rule_images' => $ruleImages,
-            ], $extra), null, array_column($ruleImages, 'path', 'cid'));
+                'footer_logos' => array_map(fn ($logo) => "cid:{$logo['cid']}", $footerLogos),
+            ], $extra), null, array_column($ruleImages, 'path', 'cid') + array_column($footerLogos, 'path', 'cid'));
 
             return true;
         } catch (\Throwable $e) {

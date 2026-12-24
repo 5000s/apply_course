@@ -5,19 +5,20 @@
             {{-- Logos Column --}}
             <div class="col-md-auto d-flex flex-column align-items-center gap-3">
                 <a href="https://www.knowingbuddha.org/" target="_blank">
-                    <img src="https://bodhidhammayan.org/wp-content/uploads/2025/01/Knowing-Buddha-LOGO.avif"
+                    <img src="{{ $footer_logos['knowing_buddha'] ?? 'https://bodhidhammayan.org/wp-content/uploads/2025/01/Knowing-Buddha-LOGO.avif' }}"
                         alt="Knowing Buddha" style="width: 100px; height: auto;">
                 </a>
                 <a href="https://www.schooloflifethailand.org/" target="_blank">
-                    <img src="{{ asset('images/school_of_life.png') }}" alt="School of Life"
+                    <img src="{{ $footer_logos['school_of_life'] ?? asset('images/school_of_life.png') }}" alt="School of Life"
                         style="width: 120px; height: auto;">
                 </a>
             </div>
 
             {{-- Contact Info Column --}}
+            @php $footerEn = ($lang ?? 'th') === 'en'; @endphp
             <div class="col-md-auto">
-                <h5 class="fw-bold mb-3" style="color: var(--bodhi-brown);">ดำเนินงานโดยมูลนิธิ โนอิ้ง บุดด้าฯ
-                    และมูลนิธิโรงเรียนแห่งชีวิต</h5>
+                <h5 class="fw-bold mb-3" style="color: var(--bodhi-brown);">
+                    {{ $footerEn ? 'Operated by Knowing Buddha Foundation and School of Life Foundation' : 'ดำเนินงานโดยมูลนิธิ โนอิ้ง บุดด้าฯ และมูลนิธิโรงเรียนแห่งชีวิต' }}</h5>
 
                 <ul class="list-unstyled text-muted" style="font-size: 0.95rem;">
                     <li class="mb-2 d-flex">
@@ -31,7 +32,7 @@
                         </span>
                         <a href="https://maps.app.goo.gl/2Ej1RJkgboYDaD576" target="_blank"
                             class="text-decoration-none text-muted">
-                            462/12 ซอยอ่อนนุช 8 ถนนสุขุมวิท 77 แขวงอ่อนนุช เขตสวนหลวง กรุงเทพมหานคร 10250
+                            {{ $footerEn ? '462/12 Soi On Nut 8, Sukhumvit 77 Road, On Nut, Suan Luang, Bangkok 10250' : '462/12 ซอยอ่อนนุช 8 ถนนสุขุมวิท 77 แขวงอ่อนนุช เขตสวนหลวง กรุงเทพมหานคร 10250' }}
                         </a>
                     </li>
                     <li class="mb-2 d-flex">
@@ -43,7 +44,7 @@
                                 </path>
                             </svg>
                         </span>
-                        <span>จันทร์ - ศุกร์ เวลา 9.00 - 17.00 น.</span>
+                        <span>{{ $footerEn ? 'Mon - Fri, 9:00 - 17:00' : 'จันทร์ - ศุกร์ เวลา 9.00 - 17.00 น.' }}</span>
                     </li>
                     <li class="mb-2 d-flex">
                         <span class="me-2 text-center" style="width: 20px; color: #444444;">
@@ -54,7 +55,7 @@
                                 </path>
                             </svg>
                         </span>
-                        <span>โทร 02 117 4063 , 02 117 4064</span>
+                        <span>{{ $footerEn ? 'Tel' : 'โทร' }} 02 117 4063 , 02 117 4064</span>
                     </li>
                     <li class="mb-2 d-flex">
                         <span class="me-2 text-center" style="width: 20px; color: #444444;">
@@ -65,7 +66,7 @@
                                 </path>
                             </svg>
                         </span>
-                        <span>แฟกซ์ 02 117 4065</span>
+                        <span>{{ $footerEn ? 'Fax' : 'แฟกซ์' }} 02 117 4065</span>
                     </li>
                     <li class="mb-2 d-flex">
                         <span class="me-2 text-center" style="width: 20px; color: #444444;">

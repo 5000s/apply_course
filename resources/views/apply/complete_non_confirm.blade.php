@@ -37,11 +37,6 @@
                 'arrive_before' => 'ผู้ปฏิบัติควรมาถึงก่อนเวลา :time ของวันเริ่มคอร์ส',
                 'emergency_notice' =>
                     'กรณีเกิดเหตุฉุกเฉินจนไม่สามารถเข้าร่วมคอร์สได้ กรุณาแจ้งเจ้าหน้าที่มูลนิธิฯ ที่หมายเลข :phone ทั้งนี้ มูลนิธิฯ ขอสงวนสิทธิ์งดรับสมัครเข้าร่วมคอร์สในอนาคต หากไม่มาเข้าคอร์สโดยไม่แจ้งล่วงหน้า',
-                'note_header' => 'หมายเหตุ :',
-                'note_cancel' =>
-                    'หากท่านได้รับการสัมภาษณ์และได้ตอบรับการอบรมแล้ว แต่ไม่สามารถมาเข้าคอร์สได้ <strong>*กรุณาแจ้งยกเลิกล่วงหน้าไม่น้อยกว่า 10 วัน</strong> การไม่มาเข้ารับการอบรมโดยไม่แจ้ง หรือ การออกจากคอร์สก่อนโดยไม่ได้รับอนุญาต <strong>**ถือเป็นการขัดขวางทางธรรมของผู้อื่นและจะถูกตัดสิทธิ์ไม่ให้เข้ารับการอบรมไม่น้อยกว่า 2 ปี</strong>',
-                'note_water' =>
-                    '*** ขอความร่วมมือให้ผู้เข้าอบรมทุกท่าน เตรียมกระบอกน้ำส่วนตัวเพื่อใส่น้ำดื่มระหว่างการเข้าอบรม ธรรมสถานงดการแจกน้ำดื่มบรรจุในขวดพลาสติก ***',
                 'regards' => 'ด้วยความนับถือ',
                 'team' => 'ทีมงาน',
                 'back_home' => 'กลับสู่หน้าหลัก',
@@ -75,11 +70,6 @@
                 'arrive_before' => 'Participants should arrive before :time on the first day of the course',
                 'emergency_notice' =>
                     'In the event of an emergency that prevents attendance, please notify the staff at :phone The Foundation reserves the right to deny course registration in the future to those who fail to attend without prior notice.',
-                'note_header' => 'Note :',
-                'note_cancel' =>
-                    'If you are accepted but cannot attend, <strong>*Please cancel at least 10 days in advance.</strong> Failure to attend without notice or leaving early without permission <strong>**is considered obstructing others and will be banned for at least 2 years.</strong>',
-                'note_water' =>
-                    '*** Please bring your own personal water bottle. The center does not distribute bottled water. ***',
                 'regards' => 'Best Regards,',
                 'team' => 'Team',
                 'back_home' => 'Back to Home',
@@ -245,16 +235,6 @@
                                     </tbody>
                                 </table>
                             </div>
-                        </div>
-
-                        <div class="mb-4 text-muted small" style="margin-bottom: 24px; color: #6c757d; font-size: 14px;">
-                            <p class="fw-bold mb-1">{{ $txt['note_header'] }}</p>
-                            <p>
-                                {!! $txt['note_cancel'] !!}
-                            </p>
-                            <p class="mb-0">
-                                {!! $txt['note_water'] !!}
-                            </p>
                         </div>
 
                         @include('apply.partials.rule_images')
