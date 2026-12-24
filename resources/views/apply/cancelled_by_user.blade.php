@@ -35,17 +35,16 @@
         $siteUrl = 'https://bodhidhammayan.org';
     @endphp
 
-    <div class="container py-5">
-        <div class="row justify-content-center">
-            <div class="col-lg-8">
-                <div class="card shadow-sm border-0">
-                    <div class="card-body p-4 p-md-5">
-                        <div class="text-center mb-4">
-                            <h2 class="fw-bold text-secondary">{{ $txt['header'] }}</h2>
+    <x-apply.frame :email="isset($is_email)">
+                        <div class="text-center mb-4" style="text-align: center; margin-bottom: 24px;">
+                            <div class="mb-3 text-danger" style="margin-bottom: 16px; color: #dc3545;">
+                                <x-apply.status-icon type="danger" :email="isset($is_email)" />
+                            </div>
+                            <h2 class="fw-bold text-secondary" style="font-weight: 700; color: #6c757d; margin: 0 0 8px;">{{ $txt['header'] }}</h2>
                         </div>
 
-                        <div class="alert alert-warning border-warning bg-warning bg-opacity-25 fs-5">
-                            <p class="fw-bold">{{ $txt['dear_applicant'] }}</p>
+                        <div class="alert alert-warning border-warning bg-warning bg-opacity-25 fs-5" style="background: #fff0c1; border: 1px solid #ffc107; border-radius: 6px; padding: 16px; margin-bottom: 16px; color: #664d03; font-size: 20px;">
+                            <p class="fw-bold" style="font-weight: 700; margin: 0 0 16px;">{{ $txt['dear_applicant'] }}</p>
                             <p>{{ $txt['received'] }}</p>
                             <p>
                                 {{ $txt['other_courses'] }}
@@ -56,7 +55,7 @@
 
                         @include('apply.partials.cancel_details')
 
-                        <div class="text-center mt-4">
+                        <div class="text-center mt-4" style="text-align: center; margin-top: 24px;">
                             <p class="mb-1">{{ $txt['regards'] }}</p>
                             <p class="fw-bold">{{ $txt['team'] }}</p>
 
@@ -67,9 +66,5 @@
                                     onclick="window.close();">{{ $txt['close'] }}</button>
                             @endif
                         </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    </x-apply.frame>
 @endsection
