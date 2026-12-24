@@ -38,6 +38,9 @@ use App\Http\Controllers\CronController;
 
 Auth::routes();
 
+// token ปัจจุบันของ session สำหรับหน้าที่เปิดค้างไว้นาน (public/js/csrf-refresh.js)
+Route::get('/csrf-token', [PagesController::class, 'csrfToken'])->name('csrf.token');
+
 Route::get('/', [PagesController::class, 'index'])->name('pages.index');
 
 Route::get('/login', [AuthController::class, 'index'])->name('pages.login');

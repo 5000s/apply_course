@@ -19,6 +19,7 @@
 {{--    <script src="{{url("plugins/datepicker/js/locales/bootstrap-datepicker.th.js")}}" ></script>--}}
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="{{ asset('js/swal-helpers.js') }}"></script>
+    <script src="{{ asset('js/csrf-refresh.js') }}" data-locale="{{ app()->getLocale() }}"></script>
 
 
     <title>มูลนิธิโรงเรียนแห่งชีวิต: Course Manager</title>

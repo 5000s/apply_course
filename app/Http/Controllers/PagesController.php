@@ -23,5 +23,10 @@ class PagesController extends Controller
         return view('about');
     }
 
-
+    public function csrfToken()
+    {
+        return response()
+            ->json(['token' => csrf_token()])
+            ->header('Cache-Control', 'no-store, private');
+    }
 }
