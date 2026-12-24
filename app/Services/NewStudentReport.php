@@ -134,7 +134,7 @@ class NewStudentReport
 
     public static function travelLabel(?string $van): string
     {
-        return in_array(strtolower(trim((string) $van)), ['yes', '1'], true) ? 'รถตู้' : 'เดินทางเอง';
+        return Apply::wantsVan($van) ? 'รถตู้' : 'เดินทางเอง';
     }
 
     /** @return Collection<int, Course> keyed by course id, เรียงตามวันเริ่ม */

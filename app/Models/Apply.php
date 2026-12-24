@@ -13,6 +13,9 @@ class Apply extends Model
     public const SENT_EVENTS = ['apply', 'confirm', 'cancel', 'remind'];
     public const SENT_CHANNELS = ['email', 'sms'];
 
+    public const VAN_YES = 'yes';
+    public const VAN_NO = 'no';
+
     protected $casts = [
         'email_apply_at' => 'datetime',
         'sms_apply_at' => 'datetime',
@@ -27,6 +30,31 @@ class Apply extends Model
     public static function sentColumn(string $channel, string $event): string
     {
         return "{$channel}_{$event}_at";
+    }
+
+    /** ขอไปรถตู้หรือไม่ — แบบฟอร์มสมัคร direct เคยบันทึกเป็น 1/0 ส่วนหน้าอื่นเป็น yes/no */
+    public static function wantsVan($value): bool
+    {
+        return in_array(strtolower(trim((string) $value)), [self::VAN_YES, '1'], true);
+    }
+
+    public function getVanAttribute($value): ?string
+    {
+        return self::normalizeVan($value);
+    }
+
+    public function setVanAttribute($value): void
+    {
+        $this->attributes['van'] = self::normalizeVan($value);
+    }
+
+    private static function normalizeVan($value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return self::wantsVan($value) ? self::VAN_YES : self::VAN_NO;
     }
 
 

@@ -269,10 +269,11 @@
                                 {{ $member->status === 'ศิษย์เตโชวิปัสสนา' ? 'O' : 'N' }}
                             </td>
                             <td class="text-center">
+                                @php $wantsVan = \App\Models\Apply::wantsVan($member->van); @endphp
                                 <button type="button"
-                                    class="btn btn-xs toggle-van {{ $member->van === 'yes' ? 'btn-active' : 'btn-ghost' }}"
-                                    data-apply-id="{{ $member->apply_id }}" data-van="{{ $member->van === 'yes' ? 'yes' : 'no' }}"
-                                    title="คลิกเพื่อเปลี่ยนการใช้รถตู้">{{ $member->van === 'yes' ? 'Y' : '–' }}</button>
+                                    class="btn btn-xs toggle-van {{ $wantsVan ? 'btn-active' : 'btn-ghost' }}"
+                                    data-apply-id="{{ $member->apply_id }}" data-van="{{ $wantsVan ? 'yes' : 'no' }}"
+                                    title="คลิกเพื่อเปลี่ยนการใช้รถตู้">{{ $wantsVan ? 'Y' : '–' }}</button>
                             </td>
 
 
@@ -802,10 +803,10 @@
                         $tr.find('.updated-by-display').text(res.updated_by === 'Anonymous' ? 'NA' : res.updated_by);
                         table.row($tr).invalidate().draw(false);
                     } else {
-                        alert('ผิดพลาดในการบันทึกรถตู้');
+                        swalAlert('ผิดพลาดในการบันทึกรถตู้', 'error');
                     }
                 }).fail(function(xhr) {
-                    alert('บันทึกไม่สำเร็จ: ' + ((xhr.responseJSON && xhr.responseJSON.message) || xhr.status));
+                    swalAlert('บันทึกไม่สำเร็จ: ' + ((xhr.responseJSON && xhr.responseJSON.message) || xhr.status), 'error');
                 }).always(function() {
                     $btn.prop('disabled', false);
                 });
