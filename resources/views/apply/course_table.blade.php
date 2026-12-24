@@ -176,7 +176,9 @@
                             $nowDate = now()->startOfDay();
                             $daysToStart = $nowDate->diffInDays($course->date_start, false);
                             $isClose = $daysToStart <= 0;
-                            $isEarlyClose = $course->date_start->gt(now()) && $daysToStart <= $closeBefore;
+                            // แอดมินเปิดรับสมัครอีกครั้งเองหลังตัดรอบ → ให้สมัครได้จนถึงวันเริ่มคอร์ส
+                            $isEarlyClose = $course->date_start->gt(now()) && $daysToStart <= $closeBefore
+                                && !$course->isAdminReopened();
                             $canRegister = $course->state === 'เปิดรับสมัคร' && !$isEarlyClose;
 
                             // dd(

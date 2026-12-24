@@ -128,6 +128,8 @@ Route::prefix('admin')->middleware('auth', 'admin')->group(function () {
         ->name('admin.apply.remark');
     Route::post('/apply/{apply_id}/shelter', [ApplyController::class, 'updateShelter'])
         ->name('admin.apply.shelter');
+    Route::post('/apply/{apply_id}/van', [ApplyController::class, 'updateVan'])
+        ->name('admin.apply.van');
 
 
 
@@ -292,7 +294,8 @@ Route::middleware(['allow.iframe'])->group(function () {
     Route::get('/apply/direct', [CourseApplyController::class, 'directApply'])->name('apply.direct');
     // Route::post('/apply/direct/request-otp', [CourseApplyController::class, 'directRequestOtp'])->name('apply.direct.requestOtp');
 
-    Route::post('/apply/direct/apply', [CourseApplyController::class, 'applyCourse'])->name('apply.direct.apply');
+    // จำกัด 10 ครั้ง/นาที/IP กันการกดซ้ำหรือบอทสร้างสมาชิกชั่วคราวจำนวนมาก
+    Route::post('/apply/direct/apply', [CourseApplyController::class, 'applyCourse'])->middleware('throttle:10,1')->name('apply.direct.apply');
     Route::PUT('/apply/direct/confirm/{course_id}/{member_id}', [CourseApplyController::class, 'directConfirm'])->name('apply.form.confirm');
     Route::post('/apply/direct/cancel/{course_id}/{member_id}', [CourseApplyController::class, 'directCancel'])->name('apply.direct.cancel');
 });

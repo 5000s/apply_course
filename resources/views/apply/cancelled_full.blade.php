@@ -32,31 +32,26 @@
         $txt = $t[$lang];
     @endphp
 
-    <div class="container py-5">
-        <div class="row justify-content-center">
-            <div class="col-lg-8">
-                <div class="card shadow-sm border-0">
-                    <div class="card-body p-4 p-md-5">
-                        <div class="text-center mb-4">
-                            <h2 class="fw-bold text-danger">{{ $txt['header'] }}</h2>
+    <x-apply.frame :email="isset($is_email)">
+                        <div class="text-center mb-4" style="text-align: center; margin-bottom: 24px;">
+                            <div class="mb-3 text-danger" style="margin-bottom: 16px; color: #dc3545;">
+                                <x-apply.status-icon type="danger" :email="isset($is_email)" />
+                            </div>
+                            <h2 class="fw-bold text-danger" style="font-weight: 700; color: #dc3545; margin: 0 0 8px;">{{ $txt['header'] }}</h2>
                         </div>
 
-                        <div class="alert alert-danger border-danger bg-danger bg-opacity-10">
-                            <h5 class="alert-heading fw-bold">{{ $txt['dear_applicant'] }}</h5>
-                            <p class="mb-0">{!! $txt['message'] !!}</p>
+                        <div class="alert alert-danger border-danger bg-danger bg-opacity-10" style="background: #fcebec; border: 1px solid #dc3545; border-radius: 6px; padding: 16px; margin-bottom: 16px; color: #842029;">
+                            <h5 class="alert-heading fw-bold" style="font-weight: 700; margin: 0 0 8px;">{{ $txt['dear_applicant'] }}</h5>
+                            <p class="mb-0" style="margin: 0;">{!! $txt['message'] !!}</p>
                         </div>
 
                         @include('apply.partials.cancel_details')
 
-                        <p class="text-muted">{{ str_replace(':phone', \App\Services\SmsSender::CONTACT_PHONE, $txt['contact']) }}</p>
+                        <p class="text-muted" style="color: #6c757d;">{{ str_replace(':phone', \App\Services\SmsSender::CONTACT_PHONE, $txt['contact']) }}</p>
 
-                        <div class="text-center mt-4">
+                        <div class="text-center mt-4" style="text-align: center; margin-top: 24px;">
                             <p class="mb-1">{{ $txt['regards'] }}</p>
                             <p class="fw-bold">{{ $txt['team'] }}</p>
                         </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    </x-apply.frame>
 @endsection

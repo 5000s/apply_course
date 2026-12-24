@@ -684,4 +684,28 @@ class ApplyController extends Controller
             return response()->json(['status' => 'error']);
         }
     }
+
+    /**
+     * แอดมินแก้ไขว่าผู้สมัครขอไปรถตู้ของมูลนิธิฯ หรือไม่ (applies.van = 'yes' | 'no') จากหน้ารายชื่อผู้สมัคร
+     */
+    public function updateVan(Request $request, int $apply_id)
+    {
+        $user = \Illuminate\Support\Facades\Auth::user();
+        if (!$user || ($user->admin != 1 && $user->editor != 1)) {
+            return response()->json(['status' => 'error', 'message' => 'You have no permission to create/edit'], 403);
+        }
+
+        $validated = $request->validate(['van' => 'required|in:yes,no']);
+
+        $apply = Apply::find($apply_id);
+        if (!$apply) {
+            return response()->json(['status' => 'error', 'message' => 'Apply not found'], 404);
+        }
+
+        $apply->van = $validated['van'];
+        $apply->updated_by = $user->name;
+        $apply->save();
+
+        return response()->json(['status' => 'ok', 'van' => $apply->van, 'updated_by' => $apply->updated_by]);
+    }
 }

@@ -269,7 +269,10 @@
                                 {{ $member->status === 'ศิษย์เตโชวิปัสสนา' ? 'O' : 'N' }}
                             </td>
                             <td class="text-center">
-                                {{ $member->van === 'yes' ? 'Y' : '' }}
+                                <button type="button"
+                                    class="btn btn-xs toggle-van {{ $member->van === 'yes' ? 'btn-active' : 'btn-ghost' }}"
+                                    data-apply-id="{{ $member->apply_id }}" data-van="{{ $member->van === 'yes' ? 'yes' : 'no' }}"
+                                    title="คลิกเพื่อเปลี่ยนการใช้รถตู้">{{ $member->van === 'yes' ? 'Y' : '–' }}</button>
                             </td>
 
 
@@ -667,6 +670,11 @@
                         format: {
                             body: function(data, row, col, node) {
                                 var $cell = $(node);
+                                // รถตู้: ส่งออก Y หรือว่าง (ไม่ส่งออกขีด "–" ที่ใช้แสดงบนหน้าจอ)
+                                var $van = $cell.find('.toggle-van');
+                                if ($van.length) {
+                                    return $van.attr('data-van') === 'yes' ? 'Y' : '';
+                                }
                                 // if this cell has a .remark-display inside, export only that
                                 var $disp = $cell.find('.remark-display');
                                 if ($disp.length) {
@@ -773,6 +781,34 @@
                 } else {
                     $('#shelter-room-container').hide();
                 }
+            });
+
+            // สลับสถานะรถตู้ (yes/no) ของผู้สมัคร
+            $('#myTable').on('click', '.toggle-van', function() {
+                var $btn = $(this);
+                var $tr = $btn.closest('tr');
+                var newVan = $btn.data('van') === 'yes' ? 'no' : 'yes';
+
+                $btn.prop('disabled', true);
+                $.post('/admin/apply/' + $btn.data('apply-id') + '/van', {
+                    _token: $('meta[name="csrf-token"]').attr('content'),
+                    van: newVan
+                }).done(function(res) {
+                    if (res.status === 'ok') {
+                        $btn.data('van', res.van).attr('data-van', res.van)
+                            .text(res.van === 'yes' ? 'Y' : '–')
+                            .toggleClass('btn-active', res.van === 'yes')
+                            .toggleClass('btn-ghost', res.van !== 'yes');
+                        $tr.find('.updated-by-display').text(res.updated_by === 'Anonymous' ? 'NA' : res.updated_by);
+                        table.row($tr).invalidate().draw(false);
+                    } else {
+                        alert('ผิดพลาดในการบันทึกรถตู้');
+                    }
+                }).fail(function(xhr) {
+                    alert('บันทึกไม่สำเร็จ: ' + ((xhr.responseJSON && xhr.responseJSON.message) || xhr.status));
+                }).always(function() {
+                    $btn.prop('disabled', false);
+                });
             });
 
             $('#form-shelter').on('submit', function(e) {
@@ -1042,15 +1078,21 @@
                 var url = $btn.attr('href');
                 var $tr = $btn.closest('tr');
 
-                // เปลี่ยนเป็น "ยืนยันแล้ว": ถามแอดมินว่าจะส่งอีเมล/SMS ยืนยันให้ผู้สมัครหรือไม่ (ส่งเมื่อกดตกลงเท่านั้น)
-                var isConfirmLink = decodeURIComponent(url.split('/').pop()) === 'ยืนยันแล้ว';
-                var alreadyConfirmed = $.trim($tr.find('.state-display').text()) === 'ยืนยันแล้ว';
-                if (!isConfirmLink || alreadyConfirmed) {
+                // เปลี่ยนเป็น "ยืนยันแล้ว" / "ยกเลิกสมัคร": ถามแอดมินว่าจะส่งอีเมล/SMS แจ้งผู้สมัครด้วยหรือไม่ (ส่งเมื่อเลือกส่งเท่านั้น)
+                var targetStatus = decodeURIComponent(url.split('/').pop());
+                var currentState = $.trim($tr.find('.state-display').text());
+                var askKind = null;
+                if (targetStatus === 'ยืนยันแล้ว' && currentState !== 'ยืนยันแล้ว') {
+                    askKind = 'confirm';
+                } else if (targetStatus === 'ยกเลิกการสมัคร' && currentState !== 'ยกเลิกสมัคร') {
+                    askKind = 'cancel';
+                }
+                if (!askKind) {
                     updateStatus(url, $tr);
                     return;
                 }
 
-                askNotifyOnConfirm().then(function(choice) {
+                askNotify(askKind).then(function(choice) {
                     if (choice === 'notify') {
                         updateStatus(url + (url.indexOf('?') === -1 ? '?' : '&') + 'notify=1', $tr);
                     } else if (choice === 'silent') {
@@ -1060,15 +1102,21 @@
                 });
             });
 
-            // ถามว่าจะส่งอีเมล/SMS ยืนยันด้วยไหม → 'notify' | 'silent' | 'cancel'
-            function askNotifyOnConfirm() {
+            // ถามว่าจะส่งอีเมล/SMS แจ้งผู้สมัครด้วยไหม → 'notify' | 'silent' | 'cancel'
+            // kind: 'confirm' = ยืนยันการสมัคร, 'cancel' = แจ้งยกเลิก
+            function askNotify(kind) {
+                var isCancel = kind === 'cancel';
+                var statusLabel = isCancel ? 'ยกเลิกสมัคร' : 'ยืนยันแล้ว';
+                var questionText = isCancel
+                    ? 'ต้องการส่งอีเมลและ SMS แจ้งการยกเลิกให้ผู้สมัครทันทีด้วยหรือไม่?'
+                    : 'ต้องการส่งอีเมลและ SMS ยืนยันการสมัครให้ผู้สมัครด้วยหรือไม่?';
                 if (typeof Swal === 'undefined') {
-                    var notify = confirm('ต้องการส่งอีเมลและ SMS ยืนยันการสมัครให้ผู้สมัครด้วยหรือไม่?\n\nตกลง = เปลี่ยนสถานะและส่งอีเมล/SMS\nยกเลิก = เปลี่ยนสถานะอย่างเดียว (ไม่ส่ง)');
+                    var notify = confirm(questionText + '\n\nตกลง = เปลี่ยนสถานะและส่งอีเมล/SMS\nยกเลิก = เปลี่ยนสถานะอย่างเดียว (ไม่ส่ง)');
                     return Promise.resolve(notify ? 'notify' : 'silent');
                 }
                 return Swal.fire({
-                    title: 'เปลี่ยนสถานะเป็น "ยืนยันแล้ว"',
-                    text: 'ต้องการส่งอีเมลและ SMS ยืนยันการสมัครให้ผู้สมัครด้วยหรือไม่?',
+                    title: 'เปลี่ยนสถานะเป็น "' + statusLabel + '"',
+                    text: questionText,
                     icon: 'question',
                     showDenyButton: true,
                     showCancelButton: true,
@@ -1098,8 +1146,9 @@
                         if (res.success) {
                             $tr.find('.state-display').text(res.state);
                             if (res.notified) {
-                                swalAlert('ส่งอีเมลยืนยัน: ' + (res.notified.email ? 'สำเร็จ' : 'ไม่สำเร็จ/ไม่มีอีเมล') +
-                                    '\nส่ง SMS ยืนยัน: ' + (res.notified.sms ? 'สำเร็จ' : 'ไม่สำเร็จ/ไม่มีเบอร์มือถือไทย'), 'info');
+                                var noticeLabel = res.cancelled ? 'แจ้งยกเลิก' : 'ยืนยัน';
+                                swalAlert('ส่งอีเมล' + noticeLabel + ': ' + (res.notified.email ? 'สำเร็จ' : 'ไม่สำเร็จ/ไม่มีอีเมล') +
+                                    '\nส่ง SMS ' + noticeLabel + ': ' + (res.notified.sms ? 'สำเร็จ' : 'ไม่สำเร็จ/ไม่มีเบอร์มือถือไทย'), 'info');
                             }
                             $tr.find('.updated-by-display').text(res.updated_by ===
                                 'Anonymous' ? 'NA' : res.updated_by);

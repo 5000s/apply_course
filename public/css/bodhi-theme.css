@@ -1,0 +1,127 @@
+/* ธีมโพธิธรรมญาณสถาน (หน้าสมัครคอร์ส direct + หน้าแรก/เข้าสู่ระบบ) — แก้ที่นี่ที่เดียว */
+:root {
+    /* โทนใกล้เคียงเว็บต้นฉบับ: สงบ เรียบ อบอุ่น */
+    --bodhi-bg: #ffffff;
+    --bodhi-text: #1d1f21;
+    --bodhi-mute: #6c757d;
+    --bodhi-gold: #c9a750;
+    /* ไฮไลท์ทอง */
+    --bodhi-gold-2: #b89545;
+    --bodhi-brown: #5a4632;
+    /* น้ำตาลอ่อน */
+    --bodhi-green: #244b3c;
+    /* เขียวเข้มสุภาพ */
+    --bodhi-soft: #f7f5f0;
+    /* พื้นหลังอ่อน */
+}
+
+html,
+body {
+    background: var(--bodhi-bg);
+    color: var(--bodhi-text);
+    font-family: "Sarabun", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans Thai", sans-serif;
+}
+
+/* Navbar */
+.bodhi-navbar {
+    border-bottom: 1px solid #eee;
+    background: #fff8f0 linear-gradient(180deg, #fffdf8 0%, #ffffff 100%);
+}
+
+.bodhi-brand {
+    font-weight: 700;
+    letter-spacing: .5px;
+    color: var(--bodhi-brown) !important;
+}
+
+.bodhi-nav a {
+    color: var(--bodhi-brown);
+    font-weight: 600;
+}
+
+.bodhi-nav a:hover {
+    color: var(--bodhi-gold);
+}
+
+/* Card */
+.card {
+    border-radius: 1rem;
+    border-color: #eee;
+}
+
+.card-header {
+    border-bottom-color: #eee;
+}
+
+/* ปุ่มธีม */
+.btn-bodhi {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--bodhi-gold);
+    --bs-btn-border-color: var(--bodhi-gold);
+    --bs-btn-hover-bg: var(--bodhi-gold-2);
+    --bs-btn-hover-border-color: var(--bodhi-gold-2);
+    --bs-btn-focus-shadow-rgb: 201, 167, 80;
+}
+
+.btn-outline-bodhi {
+    --bs-btn-color: var(--bodhi-brown);
+    --bs-btn-border-color: var(--bodhi-gold);
+    --bs-btn-hover-bg: var(--bodhi-gold);
+    --bs-btn-hover-border-color: var(--bodhi-gold);
+    --bs-btn-hover-color: #fff;
+}
+
+h1.bodhi-hline,
+h2.bodhi-hline,
+h3.bodhi-hline,
+h4.bodhi-hline,
+h5.bodhi-hline {
+    position: relative;
+    padding-left: 1rem;
+}
+
+/* ฟอร์ม */
+.form-label {
+    font-weight: 600;
+    color: var(--bodhi-brown);
+}
+
+.form-text {
+    color: var(--bodhi-mute);
+}
+
+/* Footer */
+.bodhi-footer {
+    color: #7a7168;
+    font-size: .95rem;
+}
+
+/* รูปทั่วไปในหน้าเรียน */
+.course-cover {
+    width: 100%;
+    max-height: 360px;
+    object-fit: cover;
+    border-radius: .75rem;
+}
+
+/* Hero รูปสถานที่ด้านบน (ใช้ในหน้าสมัคร) */
+.hero-image-wrap {
+    width: 100%;
+    height: 240px;
+    overflow: hidden;
+    border-top-left-radius: 1rem;
+    border-top-right-radius: 1rem;
+}
+
+.hero-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+@media (min-width:992px) {
+    .hero-image-wrap {
+        height: 300px;
+    }
+}

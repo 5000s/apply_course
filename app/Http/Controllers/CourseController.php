@@ -68,6 +68,7 @@ class CourseController extends Controller
 
         // Create a new course instance
         $course = new Course();
+        $previousState = null;
         $course->date_start   = $request->input('date_start');
         $course->date_end     = $request->input('date_end');
         $course->listed     = $request->input('listed');
@@ -85,6 +86,8 @@ class CourseController extends Controller
         $course->courseyear = Carbon::parse($course->date_start)->year;
 
         $course->coursename =   $this->generateCourseName($course->date_start, $course->date_end);
+        // บันทึกการเปิด/ปิดรับสมัครลง note (เปิดหลังตัดรอบ 7 วัน = เปิดค้างไว้จนถึงวันเริ่มคอร์ส)
+        $course->recordAdminStateChange($previousState, $this->adminDisplayName());
         $course->save();
 
         return   redirect()->route('admin.courses.edit', ['course_id' => $course->id])->with('success', 'Course created successfully!');
@@ -154,6 +157,7 @@ class CourseController extends Controller
 
         // Fetch the existing course, or throw a 404 if not found
         $course = Course::findOrFail($id);
+        $previousState = $course->state;
 
         $course->date_start   = $request->input('date_start');
         $course->date_end     = $request->input('date_end');
@@ -172,6 +176,8 @@ class CourseController extends Controller
         $course->courseyear = Carbon::parse($course->date_start)->year;
 
         $course->coursename =   $this->generateCourseName($course->date_start, $course->date_end);
+        // บันทึกการเปิด/ปิดรับสมัครลง note (เปิดหลังตัดรอบ 7 วัน = เปิดค้างไว้จนถึงวันเริ่มคอร์ส)
+        $course->recordAdminStateChange($previousState, $this->adminDisplayName());
         $course->save();
 
         return   redirect()->route('admin.courses.edit', ['course_id' => $course->id])->with('success', 'Course updated successfully!');
@@ -773,11 +779,23 @@ class CourseController extends Controller
 
         if ($status == 'ยกเลิกการสมัคร') {
             $apply = Apply::where("id", $apply_id)->first();
+            $wasCancelled = (int) $apply->cancel === 1 || $apply->state === 'ยกเลิกสมัคร';
             $apply->state = 'ยกเลิกสมัคร';
             $apply->cancel = 1;
             $apply->cancel_at = now();
             $apply->updated_by = $admin->name;
             $apply->save();
+
+            // แอดมินเลือก "ส่ง" จากป๊อปอัปตอนยกเลิกการสมัคร → ส่งอีเมล/SMS แจ้งยกเลิกให้ผู้สมัครทันที
+            // (เฉพาะคำขอจากหน้ารายชื่อผู้สมัครของแอดมิน (ajax) และเพิ่งถูกยกเลิกจริง ไม่ใช่ยกเลิกอยู่แล้ว)
+            if (!$wasCancelled && request()->boolean('notify') && (request()->ajax() || request()->wantsJson())) {
+                try {
+                    $notified = app(\App\Services\ApplyNotifier::class)->notifyCancelledByUser($apply);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error("Admin cancel notice failed for apply {$apply->id}: " . $e->getMessage());
+                    $notified = ['email' => false, 'sms' => false];
+                }
+            }
         } else if ($status == 'volunteer') {
             $apply = Apply::where("id", $apply_id)->first();
             $apply->is_volunteer = 1;
@@ -1492,5 +1510,14 @@ class CourseController extends Controller
             'ok' => true,
             'message' => 'เพิ่มผู้สมัครเรียบร้อยแล้ว',
         ]);
+    }
+
+    // ชื่อแอดมินที่บันทึกลง note ของคอร์ส
+    private function adminDisplayName(): string
+    {
+        $user = Auth::user();
+        $name = trim(($user->name ?? '') . ' ' . ($user->surname ?? ''));
+
+        return $name !== '' ? $name : (string) ($user->email ?? '');
     }
 }

@@ -25,6 +25,7 @@ use App\Services\ApplyNotifier;
 use App\Services\CourseAutoConfirmService;
 use App\Services\EmailService;
 use App\Services\GmailApiService;
+use App\Services\TempMemberPurger;
 use App\Services\VipassanaGapChecker;
 use App\Services\VipassanaGapPolicy;
 
@@ -166,7 +167,7 @@ class CourseApplyController extends Controller
         }
 
         // ตัดรอบ 7 วันก่อนเริ่มคอร์ส → ปิดรับสมัครออนไลน์ (หน้าแสดงช่องทางติดต่อมูลนิธิฯ แทนฟอร์ม)
-        if ($isOpen && $course->isPastApplyCutoff()) {
+        if ($isOpen && $course->isOnlineApplyClosed()) {
             $isOpen = false;
             $state  = 'ใกล้เริ่มแล้ว';
         }
@@ -502,7 +503,7 @@ class CourseApplyController extends Controller
         }
 
         // ตัดรอบ 7 วันก่อนเริ่มคอร์ส → กลับไปหน้าสมัคร ซึ่งจะแสดงว่าปิดรับสมัครออนไลน์แล้ว
-        if ($isOpen && $course->isPastApplyCutoff()) {
+        if ($isOpen && $course->isOnlineApplyClosed()) {
             $isOpen = false;
             $state  = 'ใกล้เริ่มแล้ว';
         }
@@ -916,6 +917,9 @@ class CourseApplyController extends Controller
             return response()->json(['ok' => false, 'message' => 'ไม่พบข้อมูลสมาชิก'], 404);
         }
 
+        // แถวชั่วคราวที่ members:purge-temp ลบไปแล้ว แต่ผู้สมัครกลับมาสมัครต่อ → คืนสถานะ ไม่ให้หายจากหน้ารายชื่อผู้สมัคร
+        app(TempMemberPurger::class)->restoreIfPurged($member);
+
         // คอร์สสำหรับชาวต่างชาติเท่านั้น: ถ้าชื่อเป็นภาษาไทย ไม่อนุญาตให้สมัคร
         if (!empty($course->only_foreigner) && preg_match('/[\x{0E00}-\x{0E7F}]/u', (string) $member->name)) {
             $lang = $request->input('lang', 'th');
@@ -929,7 +933,8 @@ class CourseApplyController extends Controller
         }
 
         // ตัดรอบ 7 วันก่อนเริ่มคอร์สแล้ว → ไม่รับใบสมัครออนไลน์ (กันกรณีเปิดฟอร์มค้างไว้ก่อนตัดรอบ)
-        if ($course->isPastApplyCutoff()) {
+        // เว้นแต่แอดมินเปิดรับสมัครอีกครั้งเอง
+        if ($course->isOnlineApplyClosed()) {
             return redirect()->route('apply.direct', ['course_id' => $course_id, 'lang' => $request->input('lang', 'th')]);
         }
 
@@ -967,7 +972,7 @@ class CourseApplyController extends Controller
 
         // Auto Confirm (กฎทั้งหมดอยู่ใน CourseAutoConfirmService):
         // - คอร์สวิปัสสนา: ศิษย์ใหม่ที่ยังไม่เคยเข้าวิปัสสนา → รอเจ้าหน้าที่ยืนยัน
-        // - นอกนั้น: ที่นั่งที่ยืนยันแล้วยังไม่ถึง 50% → ยืนยันทันที, ที่เหลือรอตัดรอบ 7 วันก่อนเริ่มคอร์ส
+        // - นอกนั้น: ที่นั่งที่ยืนยันแล้วยังไม่ถึง 80% (วิปัสสนาศิษย์เก่า 50%) → ยืนยันทันที, ที่เหลือรอตัดรอบ 7 วันก่อนเริ่มคอร์ส
         try {
             $isNeedConfirm = !app(CourseAutoConfirmService::class)->shouldAutoConfirmOnApply($course, $member);
         } catch (\Throwable $e) {
