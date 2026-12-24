@@ -11,7 +11,7 @@
             'th' => [
                 'header' => 'ยกเลิกการสมัครเรียบร้อย',
                 'dear_applicant' => 'เรียนท่านผู้สมัครหรือตัวแทนที่นับถือ',
-                'received' => 'ทางมูลนิธิฯ ได้รับคำขอยกเลิกคอร์สจากท่านเรียบร้อยแล้ว',
+                'received' => 'ใบสมัครคอร์สของท่านถูกยกเลิกเรียบร้อยแล้ว',
                 'other_courses' => 'หากท่านยังสนใจเข้าร่วมการอบรม สามารถตรวจสอบกำหนดการและสมัครคอร์สอื่น ๆ ได้ที่',
                 'hope' => 'ทางมูลนิธิฯ หวังเป็นอย่างยิ่งว่าจะมีโอกาสได้พบท่านในคอร์สต่อ ๆ ไป',
                 'regards' => 'ด้วยความนับถือ',
@@ -22,7 +22,7 @@
             'en' => [
                 'header' => 'Registration Cancelled',
                 'dear_applicant' => 'Dear Applicant',
-                'received' => 'The Foundation has received your course cancellation request.',
+                'received' => 'Your course registration has been cancelled.',
                 'other_courses' => 'If you are still interested in attending, you can check the schedule and apply for other courses at',
                 'hope' => 'We sincerely hope to see you in a future course.',
                 'regards' => 'Best Regards,',
