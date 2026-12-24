@@ -128,6 +128,8 @@ Route::prefix('admin')->middleware('auth', 'admin')->group(function () {
         ->name('admin.apply.remark');
     Route::post('/apply/{apply_id}/shelter', [ApplyController::class, 'updateShelter'])
         ->name('admin.apply.shelter');
+    Route::post('/apply/{apply_id}/van', [ApplyController::class, 'updateVan'])
+        ->name('admin.apply.van');
 
 
 
