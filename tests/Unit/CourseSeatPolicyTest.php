@@ -26,6 +26,7 @@ class CourseSeatPolicyTest extends TestCase
     {
         $early = CourseSeatPolicy::EARLY_CONFIRM_PERCENT;
         $full = CourseSeatPolicy::FULL_PERCENT;
+        $other = CourseSeatPolicy::EARLY_CONFIRM_PERCENT_OTHER;
 
         return [
             'empty course, early' => [$this->counts(0, 0), 'ชาย', $early, true],
@@ -35,6 +36,10 @@ class CourseSeatPolicyTest extends TestCase
             'total 12/25 under 50% (12.5)' => [$this->counts(3, 9), 'หญิง', $early, true],
             'total 13/25 reached 50%' => [$this->counts(4, 9), 'หญิง', $early, false],
             'female 10/20 reached 50%' => [$this->counts(0, 10), 'หญิง', $early, false],
+            'male 7/10 under 80%' => [$this->counts(7, 0), 'ชาย', $other, true],
+            'male 8/10 reached 80%' => [$this->counts(8, 0), 'ชาย', $other, false],
+            'total 19/25 under 80%' => [$this->counts(9, 10), 'หญิง', $other, true],
+            'total 20/25 reached 80%' => [$this->counts(10, 10), 'หญิง', $other, false],
             'male 9/10 under 100%' => [$this->counts(9, 0), 'ชาย', $full, true],
             'male 10/10 full' => [$this->counts(10, 0), 'ชาย', $full, false],
             'total 25/25 full' => [$this->counts(5, 20), 'หญิง', $full, false],

@@ -219,6 +219,13 @@
                                         {{ old('state', $course->state ?? '') == 'ยกเลิกคอร์ส' ? 'selected' : '' }}>
                                         ยกเลิกคอร์ส</option>
                                 </select>
+                                <small class="form-text text-muted d-block">
+                                    ระบบปิดรับสมัครอัตโนมัติก่อนเริ่มคอร์ส {{ \App\Models\Course::APPLY_CUTOFF_DAYS }} วัน
+                                    — ถ้าเลือก "เปิดรับสมัคร" หลังจากนั้น จะเปิดค้างไว้จนถึงวันเริ่มคอร์ส
+                                </small>
+                                @if (!empty($course->note))
+                                    <small class="form-text d-block">บันทึกล่าสุด: {{ $course->note }}</small>
+                                @endif
                             </div>
 
                             <!-- description -->
@@ -263,7 +270,7 @@
                                 @if (isset($course) &&
                                         \App\Models\Apply::where('course_id', $course->id)->where('state', '!= ', 'ยกเลิกสมัคร')->count() == 0)
                                     <button type="button" class="btn btn-danger ms-2"
-                                        onclick="if(confirm('คุณต้องการลบคอร์สนี้ใช่หรือไม่?')) { document.getElementById('delete-course-form').submit(); }">
+                                        onclick="swalConfirm('คุณต้องการลบคอร์สนี้ใช่หรือไม่?', {danger: true}).then(function (ok) { if (ok) { document.getElementById('delete-course-form').submit(); } })">
                                         Delete Course
                                     </button>
                                 @else

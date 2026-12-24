@@ -25,6 +25,9 @@ use App\Services\ApplyNotifier;
 use App\Services\CourseAutoConfirmService;
 use App\Services\EmailService;
 use App\Services\GmailApiService;
+use App\Services\TempMemberPurger;
+use App\Services\VipassanaGapChecker;
+use App\Services\VipassanaGapPolicy;
 
 class CourseApplyController extends Controller
 {
@@ -164,7 +167,7 @@ class CourseApplyController extends Controller
         }
 
         // ตัดรอบ 7 วันก่อนเริ่มคอร์ส → ปิดรับสมัครออนไลน์ (หน้าแสดงช่องทางติดต่อมูลนิธิฯ แทนฟอร์ม)
-        if ($isOpen && $course->isPastApplyCutoff()) {
+        if ($isOpen && $course->isOnlineApplyClosed()) {
             $isOpen = false;
             $state  = 'ใกล้เริ่มแล้ว';
         }
@@ -407,91 +410,15 @@ class CourseApplyController extends Controller
                     ->withInput();
             }
 
+        }
 
-            if ($course->location_id == 1) {
-                $passVipassanaSaraburyCourseCategoryID = [1, 3, 4, 8, 12, 15, 16];
-
-                $vipassanaSaraburyCoursesApply = Apply::where('member_id', $member->id)
-                    ->whereHas('course', function ($q) use ($passVipassanaSaraburyCourseCategoryID) {
-                        $q->whereIn('category_id', $passVipassanaSaraburyCourseCategoryID);
-                        $q->where('location_id', 1);
-                    })
-                    ->where('role', "ผู้เข้าอบรม")
-                    ->whereIn('state', ['ผ่านการอบรม', 'ยื่นใบสมัคร'])
-                    ->get();
-
-                $date_start_limit = Carbon::parse($course->date_start)->subDays(365);
-                $date_end_limit = Carbon::parse($course->date_start)->addDays(365);
-                $vipassanaSaraburyCourses = Course::whereIn('category_id', $passVipassanaSaraburyCourseCategoryID)
-                    ->where('location_id', 1)
-                    ->where('date_start', '>', $date_start_limit)
-                    ->where('date_end', '<', $date_end_limit)
-                    ->orderBy('date_start', 'asc')
-                    ->get();
-
-                $courseInRangeApply = [];
-                $courseInRangeApplyCourses = [];
-                $courseIndex = 99;
-
-
-                foreach ($vipassanaSaraburyCourses as $index => $vipassanaSaraburyCourse) {
-                    if ($vipassanaSaraburyCourse->id == $course->id) {
-                        $courseIndex = $index;
-                    }
-
-                    foreach ($vipassanaSaraburyCoursesApply as $index2 => $vipassanaSaraburyCourseApply) {
-                        if ($vipassanaSaraburyCourseApply->course_id == $vipassanaSaraburyCourse->id) {
-                            $courseInRangeApply[] = $index;
-                            $courseInRangeApplyCourses[] = $vipassanaSaraburyCourse;
-                        }
-                    }
-                }
-
-                $is_range_course_more_than_4 = true;
-
-                foreach ($courseInRangeApply as $index2 => $courseInRangeApply2) {
-                    if (abs($courseInRangeApply2 - $courseIndex) <= 4) {
-                        $is_range_course_more_than_4 = false;
-                    }
-                }
-                $is_special_shelter = false;
-
-                $shelter = Shelter::where('member_id', $member->id)->first();
-                if ($shelter) {
-                    $is_special_shelter = true;
-                }
-
-                if (!$is_range_course_more_than_4 && $is_special_shelter == false && $isAdmin == false) {
-
-                    $emailButton = '<br><a href="mailto:info@bodhidhammayan.org" class="btn btn-success btn-lg mt-2">'
-                        . '<i class="bi bi-envelope-fill me-2"></i> info@bodhidhammayan.org'
-                        . '</a>';
-
-                    $message_eng =  "You have registered for less than 4 consecutive Vipassana meditation courses. Please take a break of at least 4 courses.";
-                    $message_eng .= "<br>If you need to attend the course, please register via Email.";
-                    $message_eng .= $emailButton;
-
-                    $index = 1;
-                    foreach ($courseInRangeApplyCourses as $courseInRangeApplyCourse) {
-                        $message_eng .= "<br> " . $index++ . ". " . $courseInRangeApplyCourse->getCourseLongDateTxtEnAttribute();
-                    }
-
-
-                    $message_th = "คุณได้มีการลงสมัครคอร์ส วิปัสสนากรรมฐาน ติดกันน้อยกว่า 4 คอร์ส กรุณาเว้นระยะห่างอย่างน้อย 4 คอร์ส";
-                    $message_th .= "<br>ถ้ามีความจำเป็นต้องเข้าคอร์ส โปรดสมัครผ่าน Email";
-                    $message_th .= $emailButton;
-
-                    $index = 1;
-                    foreach ($courseInRangeApplyCourses as $courseInRangeApplyCourse) {
-                        $message_th .= "<br> " . $index++ . ". " . $courseInRangeApplyCourse->getCourseLongDateTxtAttribute();
-                    }
-
-                    $message = $lang == 'en' ? $message_eng : $message_th;
-
-                    return back()
-                        ->withErrors(['course_id' => $message])  // หรือข้อความอื่น
-                        ->withInput();
-                }
+        // คอร์สวิปัสสนาแก่งคอย: ต้องเข้าคอร์สที่สมัครไว้ก่อน และเว้นอย่างน้อย 4 คอร์ส (แอดมินไม่ถูกจำกัด)
+        if (!$isAdmin) {
+            $gapError = app(VipassanaGapChecker::class)->violationMessage($course, $member, $lang ?: 'th');
+            if ($gapError) {
+                return back()
+                    ->withErrors(['course_id' => $gapError])
+                    ->withInput();
             }
         }
 
@@ -576,7 +503,7 @@ class CourseApplyController extends Controller
         }
 
         // ตัดรอบ 7 วันก่อนเริ่มคอร์ส → กลับไปหน้าสมัคร ซึ่งจะแสดงว่าปิดรับสมัครออนไลน์แล้ว
-        if ($isOpen && $course->isPastApplyCutoff()) {
+        if ($isOpen && $course->isOnlineApplyClosed()) {
             $isOpen = false;
             $state  = 'ใกล้เริ่มแล้ว';
         }
@@ -643,10 +570,8 @@ class CourseApplyController extends Controller
 
 
         $need_more_info = false;
-        if (
-            Str::contains($courseCat->show_name ?? '', 'วิปัสสนา') &&
-            Str::contains($vm['place_name'] ?? '', 'แก่งคอย')
-        ) {
+        // คอร์สที่มีรถตู้ (สระบุรี): ไปหน้าแบบฟอร์มเต็มเพื่อเลือกวิธีการเดินทาง (เดินทางเอง / รถตู้)
+        if ($course->hasVan()) {
             $need_more_info = true;
         }
 
@@ -902,17 +827,17 @@ class CourseApplyController extends Controller
         }
 
 
-        if ($full_form && !$no_update) {
+        if ($full_form) {
 
 
             $lang = $request->input('lang');
 
-            $member = Member::find($member_id);
-            $member->gender = trim($request->input('gender')) != "" ? $request->input('gender') : $member->gender;
-            $member->buddhism = trim($request->input('buddhism')) != "" ? $request->input('buddhism') : $member->buddhism;
-            $member->name = trim($request->input('name')) != "" ? $request->input('name') : $member->name;
-            $member->surname = trim($request->input('surname')) != "" ? $request->input('surname') : $member->surname;
-            $member->birthdate = trim($request->input('birthdate')) != "" ? $request->input('birthdate') : $member->birthdate;
+            $member = Member::findOrFail($member_id);
+
+            // no_update (การ์ดวิธีการเดินทาง แก่งคอย): สมาชิกเดิมบันทึกเฉพาะข้อมูลติดต่อที่แก้ไขได้บนหน้า
+            // เพราะช่องอื่นถูกซ่อนและอาจเป็นค่าเริ่มต้น — ผู้สมัครใหม่ (is_temp) ต้องบันทึกทั้งหมดเสมอ
+            $saveProfile = !$no_update || $member->is_temp;
+
             $member->email = trim($request->input('email')) != "" ? $request->input('email') : $member->email;
 
             // เบอร์โทร: ถ้ากรอกเบอร์ใหม่ไม่ตรงกับเบอร์เดิม ให้เก็บทั้งสองเบอร์ คั่นด้วย , (เบอร์เดิม , เบอร์ใหม่)
@@ -950,27 +875,36 @@ class CourseApplyController extends Controller
                     $member->phone = $oldPhone . ' , ' . $newPhone;
                 }
             }
-            $member->phone_new = trim($request->input('phone_2')) != "" ? $request->input('phone_2') : $member->phone_new;
-            $member->line = trim($request->input('line')) != "" ? $request->input('line') : $member->line;
-            $member->nationality = trim($request->input('nationality')) != "" ? $request->input('nationality') : $member->nationality;
-            $member->province = trim($request->input('province')) != "" ? $request->input('province') : $member->province;
-            $member->country = trim($request->input('country')) != "" ? $request->input('country') : $member->country;
-            $member->medical_condition = trim($request->input('disease')) != "" ? $request->input('disease') : $member->medical_condition;
-            $member->degree = trim($request->input('degree')) != "" ? $request->input('degree') : $member->degree;
-            $member->organization = trim($request->input('organization')) != "" ? $request->input('organization') : $member->organization;
-            $member->career = trim($request->input('career')) != "" ? $request->input('career') : $member->career;
-            $member->expertise = trim($request->input('expertise')) != "" ? $request->input('expertise') : $member->expertise;
-            $member->name_emergency = trim($request->input('name_emergency')) != "" ? $request->input('name_emergency') : $member->name_emergency;
-            $member->surname_emergency = trim($request->input('surname_emergency')) != "" ? $request->input('surname_emergency') : $member->surname_emergency;
-            $member->phone_emergency = trim($request->input('phone_emergency')) != "" ? $request->input('phone_emergency') : $member->phone_emergency;
-            $member->relation_emergency = trim($request->input('relation_emergency')) != "" ? $request->input('relation_emergency') : $member->relation_emergency;
+
+            if ($saveProfile) {
+                $member->gender = trim($request->input('gender')) != "" ? $request->input('gender') : $member->gender;
+                $member->buddhism = trim($request->input('buddhism')) != "" ? $request->input('buddhism') : $member->buddhism;
+                $member->name = trim($request->input('name')) != "" ? $request->input('name') : $member->name;
+                $member->surname = trim($request->input('surname')) != "" ? $request->input('surname') : $member->surname;
+                $member->birthdate = trim($request->input('birthdate')) != "" ? $request->input('birthdate') : $member->birthdate;
+                $member->phone_new = trim($request->input('phone_2')) != "" ? $request->input('phone_2') : $member->phone_new;
+                $member->line = trim($request->input('line')) != "" ? $request->input('line') : $member->line;
+                $member->nationality = trim($request->input('nationality')) != "" ? $request->input('nationality') : $member->nationality;
+                $member->province = trim($request->input('province')) != "" ? $request->input('province') : $member->province;
+                $member->country = trim($request->input('country')) != "" ? $request->input('country') : $member->country;
+                $member->medical_condition = trim($request->input('disease')) != "" ? $request->input('disease') : $member->medical_condition;
+                $member->degree = trim($request->input('degree')) != "" ? $request->input('degree') : $member->degree;
+                $member->organization = trim($request->input('organization')) != "" ? $request->input('organization') : $member->organization;
+                $member->career = trim($request->input('career')) != "" ? $request->input('career') : $member->career;
+                $member->expertise = trim($request->input('expertise')) != "" ? $request->input('expertise') : $member->expertise;
+                $member->name_emergency = trim($request->input('name_emergency')) != "" ? $request->input('name_emergency') : $member->name_emergency;
+                $member->surname_emergency = trim($request->input('surname_emergency')) != "" ? $request->input('surname_emergency') : $member->surname_emergency;
+                $member->phone_emergency = trim($request->input('phone_emergency')) != "" ? $request->input('phone_emergency') : $member->phone_emergency;
+                $member->relation_emergency = trim($request->input('relation_emergency')) != "" ? $request->input('relation_emergency') : $member->relation_emergency;
+            }
+
             $member->is_temp = false;
             $member->save();
         }
 
-        $van = $request->input('van', "no");
         $shelter = "ทั่วไป";
         $course = Course::find($course_id);
+        $van = $course->vanChoice($request->input('van'));
         $location = Location::find($course->location_id);
 
         // Get Course Type
@@ -992,6 +926,9 @@ class CourseApplyController extends Controller
             return response()->json(['ok' => false, 'message' => 'ไม่พบข้อมูลสมาชิก'], 404);
         }
 
+        // แถวชั่วคราวที่ members:purge-temp ลบไปแล้ว แต่ผู้สมัครกลับมาสมัครต่อ → คืนสถานะ ไม่ให้หายจากหน้ารายชื่อผู้สมัคร
+        app(TempMemberPurger::class)->restoreIfPurged($member);
+
         // คอร์สสำหรับชาวต่างชาติเท่านั้น: ถ้าชื่อเป็นภาษาไทย ไม่อนุญาตให้สมัคร
         if (!empty($course->only_foreigner) && preg_match('/[\x{0E00}-\x{0E7F}]/u', (string) $member->name)) {
             $lang = $request->input('lang', 'th');
@@ -1005,8 +942,20 @@ class CourseApplyController extends Controller
         }
 
         // ตัดรอบ 7 วันก่อนเริ่มคอร์สแล้ว → ไม่รับใบสมัครออนไลน์ (กันกรณีเปิดฟอร์มค้างไว้ก่อนตัดรอบ)
-        if ($course->isPastApplyCutoff()) {
+        // เว้นแต่แอดมินเปิดรับสมัครอีกครั้งเอง
+        if ($course->isOnlineApplyClosed()) {
             return redirect()->route('apply.direct', ['course_id' => $course_id, 'lang' => $request->input('lang', 'th')]);
+        }
+
+        // คอร์สวิปัสสนาแก่งคอย: ตรวจซ้ำตอนบันทึก (หน้านี้ถูกเรียกตรงได้ เช่น ปุ่มสมัครอีกครั้ง)
+        if (!(Auth::user()?->admin == 1)) {
+            $lang = $request->input('lang') ?: 'th';
+            $gapError = app(VipassanaGapChecker::class)->violationMessage($course, $member, $lang);
+            if ($gapError) {
+                return redirect()->route('apply.direct', ['course_id' => $course_id, 'lang' => $lang])
+                    ->withErrors(['course_id' => $gapError])
+                    ->withInput();
+            }
         }
 
 
@@ -1015,6 +964,7 @@ class CourseApplyController extends Controller
             $apply = new Apply();
             $apply->member_id = $member_id;
             $apply->course_id = $course_id;
+            $apply->role = VipassanaGapPolicy::PARTICIPANT_ROLE;
             $apply->created_by = "USER";
             $apply->updated_by = "USER";
         }
@@ -1031,7 +981,7 @@ class CourseApplyController extends Controller
 
         // Auto Confirm (กฎทั้งหมดอยู่ใน CourseAutoConfirmService):
         // - คอร์สวิปัสสนา: ศิษย์ใหม่ที่ยังไม่เคยเข้าวิปัสสนา → รอเจ้าหน้าที่ยืนยัน
-        // - นอกนั้น: ที่นั่งที่ยืนยันแล้วยังไม่ถึง 50% → ยืนยันทันที, ที่เหลือรอตัดรอบ 7 วันก่อนเริ่มคอร์ส
+        // - นอกนั้น: ที่นั่งที่ยืนยันแล้วยังไม่ถึง 80% (วิปัสสนาศิษย์เก่า 50%) → ยืนยันทันที, ที่เหลือรอตัดรอบ 7 วันก่อนเริ่มคอร์ส
         try {
             $isNeedConfirm = !app(CourseAutoConfirmService::class)->shouldAutoConfirmOnApply($course, $member);
         } catch (\Throwable $e) {

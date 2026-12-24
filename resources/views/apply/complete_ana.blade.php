@@ -146,36 +146,28 @@
         }
     @endphp
 
-    <div class="container py-5">
-        <div class="row justify-content-center">
-            <div class="col-lg-8">
-                <div class="card shadow-sm border-0">
-                    <div class="card-body p-4 p-md-5">
+    <x-apply.frame :email="isset($is_email)">
 
-                        <div class="text-center mb-4">
-                            <div class="mb-3 text-success">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor"
-                                    class="bi bi-check-circle-fill" viewBox="0 0 16 16">
-                                    <path
-                                        d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z" />
-                                </svg>
+                        <div class="text-center mb-4" style="text-align: center; margin-bottom: 24px;">
+                            <div class="mb-3 text-success" style="margin-bottom: 16px; color: #198754;">
+                                <x-apply.status-icon type="success" :email="isset($is_email)" />
                             </div>
-                            <h2 class="fw-bold text-success">{{ $headerText }}</h2>
+                            <h2 class="fw-bold text-success" style="font-weight: 700; color: #198754; margin: 0 0 8px;">{{ $headerText }}</h2>
                         </div>
 
-                        <div class="alert alert-warning border-warning bg-warning bg-opacity-10">
-                            <h5 class="alert-heading fw-bold">{{ $txt['dear_applicant'] }}</h5>
+                        <div class="alert alert-warning border-warning bg-warning bg-opacity-10" style="background: #fff9e6; border: 1px solid #ffc107; border-radius: 6px; padding: 16px; margin-bottom: 16px; color: #664d03;">
+                            <h5 class="alert-heading fw-bold" style="font-weight: 700; margin: 0 0 8px;">{{ $txt['dear_applicant'] }}</h5>
                             @if ($reminderMessage)
                                 <p>{!! $reminderMessage !!}</p>
                             @endif
-                            <p class="mb-0 fs-5">
+                            <p class="mb-0 fs-5" style="margin: 0; font-size: 20px;">
                                 {{ trim($noticeParts[0]) }}
                                 <strong style="white-space: nowrap;">{{ $emergencyPhone }}</strong>{{ $lang === 'en' ? '.' : '' }}
                                 <br>
                                 {{ trim($noticeParts[1] ?? '') }}
                             </p>
                             @if ($vanNotice)
-                                <p class="mt-3 mb-0 fs-5">{{ $vanNotice }}</p>
+                                <p class="mt-3 mb-0 fs-5" style="margin: 16px 0 0; font-size: 20px;">{{ $vanNotice }}</p>
                             @endif
                         </div>
 
@@ -191,26 +183,26 @@
                             </ul>
                         </div>
 
-                        <div class="card bg-light border-0 mb-4">
-                            <div class="card-body">
-                                <h5 class="fw-bold mb-3">{{ $txt['details_header'] }}</h5>
-                                <table class="table table-borderless mb-0">
+                        <div class="card bg-light border-0 mb-4" style="background: #f8f9fa; border-radius: 6px; margin-bottom: 24px;">
+                            <div class="card-body" style="padding: 16px;">
+                                <h5 class="fw-bold mb-3" style="font-weight: 700; margin: 0 0 16px;">{{ $txt['details_header'] }}</h5>
+                                <table class="table table-borderless mb-0" style="width: 100%; border-collapse: collapse;">
                                     <tbody>
                                         <tr>
-                                            <th scope="row" style="width: 140px;">{{ $txt['name_label'] }}</th>
-                                            <td>{{ $namePrefix ? $namePrefix . ' ' : '' }}{{ $member->name }} {{ $member->surname }}</td>
+                                            <th scope="row" style="width: 140px; padding: 8px; text-align: left; vertical-align: top;">{{ $txt['name_label'] }}</th>
+                                            <td style="padding: 8px; vertical-align: top;">{{ $namePrefix ? $namePrefix . ' ' : '' }}{{ $member->name }} {{ $member->surname }}</td>
                                         </tr>
                                         {{-- <tr>
-                                            <th scope="row" style="width: 140px;">{{ $txt['email'] }}</th>
-                                            <td>{{ $member->email }}</td>
+                                            <th scope="row" style="width: 140px; padding: 8px; text-align: left; vertical-align: top;">{{ $txt['email'] }}</th>
+                                            <td style="padding: 8px; vertical-align: top;">{{ $member->email }}</td>
                                         </tr>
                                         <tr>
-                                            <th scope="row" style="width: 140px;">{{ $txt['phone'] }}</th>
-                                            <td>{{ $member->phone }}</td>
+                                            <th scope="row" style="width: 140px; padding: 8px; text-align: left; vertical-align: top;">{{ $txt['phone'] }}</th>
+                                            <td style="padding: 8px; vertical-align: top;">{{ $member->phone }}</td>
                                         </tr> --}}
                                         <tr>
-                                            <th scope="row">{{ $txt['course_label'] }}</th>
-                                            <td>
+                                            <th scope="row" style="padding: 8px; text-align: left; vertical-align: top;">{{ $txt['course_label'] }}</th>
+                                            <td style="padding: 8px; vertical-align: top;">
                                                 @php $startTime = $course->getCourseStartTime($lang); @endphp
                                                 {{ $courseTitle }} <br>
                                                 {{ $txt['date_prefix'] }} {{ $dateStr }} <br>
@@ -239,9 +231,5 @@
                                     target="_self" class="btn btn-outline-secondary mt-3">{{ $txt['back_apply'] }}</a>
                             </div>
                         @endif
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    </x-apply.frame>
 @endsection

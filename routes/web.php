@@ -12,6 +12,7 @@
 */
 
 use App\Http\Controllers\AdminMemberController;
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\SheltersController;
 use App\Http\Controllers\ApplyController;
 use App\Http\Controllers\AuthController;
@@ -36,6 +37,9 @@ use App\Http\Controllers\CronController;
 
 
 Auth::routes();
+
+// token ปัจจุบันของ session สำหรับหน้าที่เปิดค้างไว้นาน (public/js/csrf-refresh.js)
+Route::get('/csrf-token', [PagesController::class, 'csrfToken'])->name('csrf.token');
 
 Route::get('/', [PagesController::class, 'index'])->name('pages.index');
 
@@ -127,6 +131,8 @@ Route::prefix('admin')->middleware('auth', 'admin')->group(function () {
         ->name('admin.apply.remark');
     Route::post('/apply/{apply_id}/shelter', [ApplyController::class, 'updateShelter'])
         ->name('admin.apply.shelter');
+    Route::post('/apply/{apply_id}/van', [ApplyController::class, 'updateVan'])
+        ->name('admin.apply.van');
 
 
 
@@ -153,6 +159,17 @@ Route::prefix('admin')->middleware('auth', 'admin')->group(function () {
     // ตั้งค่าจำนวนรับ (course_limit) ต่อ ประเภทคอร์ส x สถานที่
     Route::get('course-limits', [CourseLimitController::class, 'index'])->name('admin.courseLimits');
     Route::post('course-limits', [CourseLimitController::class, 'save'])->name('admin.courseLimits.save');
+
+    // จัดการผู้ใช้ระบบ (เฉพาะ superadmin): กำหนด role / สิทธิ์ admin, editor / เพิ่มผู้ใช้ / ตั้งรหัสผ่านใหม่
+    Route::middleware('superadmin')->prefix('users')->name('admin.users.')->group(function () {
+        Route::get('/', [AdminUserController::class, 'index'])->name('index');
+        Route::get('create', [AdminUserController::class, 'create'])->name('create');
+        Route::get('member-search', [AdminUserController::class, 'memberSearch'])->name('memberSearch');
+        Route::post('/', [AdminUserController::class, 'store'])->name('store');
+        Route::get('{user}/edit', [AdminUserController::class, 'edit'])->name('edit');
+        Route::put('{user}', [AdminUserController::class, 'update'])->name('update');
+        Route::put('{user}/password', [AdminUserController::class, 'resetPassword'])->name('password');
+    });
 
     // Team-Member CRUD (all in TeamController)
     Route::prefix('teams/{team}')->name('teammembers.')->group(function () {
@@ -280,7 +297,8 @@ Route::middleware(['allow.iframe'])->group(function () {
     Route::get('/apply/direct', [CourseApplyController::class, 'directApply'])->name('apply.direct');
     // Route::post('/apply/direct/request-otp', [CourseApplyController::class, 'directRequestOtp'])->name('apply.direct.requestOtp');
 
-    Route::post('/apply/direct/apply', [CourseApplyController::class, 'applyCourse'])->name('apply.direct.apply');
+    // จำกัด 10 ครั้ง/นาที/IP กันการกดซ้ำหรือบอทสร้างสมาชิกชั่วคราวจำนวนมาก
+    Route::post('/apply/direct/apply', [CourseApplyController::class, 'applyCourse'])->middleware('throttle:10,1')->name('apply.direct.apply');
     Route::PUT('/apply/direct/confirm/{course_id}/{member_id}', [CourseApplyController::class, 'directConfirm'])->name('apply.form.confirm');
     Route::post('/apply/direct/cancel/{course_id}/{member_id}', [CourseApplyController::class, 'directCancel'])->name('apply.direct.cancel');
 });

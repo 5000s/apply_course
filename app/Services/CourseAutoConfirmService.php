@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Log;
  * ก่อนตัดรอบ (สมัครก่อนเริ่มคอร์สมากกว่า 7 วัน) — ตัดสินตอนกดสมัคร:
  *   - คอร์สวิปัสสนา (> 6 วัน): ศิษย์วิปัสสนาแล้ว + ที่นั่งที่ยืนยันแล้วยังไม่ถึง 50% → ยืนยันทันที
  *                              ยังไม่เคยเข้าวิปัสสนา → รอเจ้าหน้าที่ยืนยัน
- *   - คอร์สสั้น (อานาฯ / การเดินทางสู่จิตใจ): ที่นั่งที่ยืนยันแล้วยังไม่ถึง 50% → ยืนยันทันที
+ *   - คอร์สสั้น (อานาฯ / การเดินทางสู่จิตใจ): ที่นั่งที่ยืนยันแล้วยังไม่ถึง 80% → ยืนยันทันที
  *
  * วันตัดรอบ (ก่อนเริ่มคอร์ส 7 วันพอดี) — runCutoff() รันทุกวันจาก scheduler:
  *   1. ปิดรับสมัครคอร์ส
@@ -127,9 +127,14 @@ class CourseAutoConfirmService
             return false;
         }
 
-        $percent = $course->isPastApplyCutoff()
-            ? CourseSeatPolicy::FULL_PERCENT
-            : CourseSeatPolicy::EARLY_CONFIRM_PERCENT;
+        if ($course->isPastApplyCutoff()) {
+            $percent = CourseSeatPolicy::FULL_PERCENT;
+        } else {
+            // คอร์สวิปัสสนา (ศิษย์เก่า) 50% / คอร์สอื่น 80%
+            $percent = $course->isVipassana()
+                ? CourseSeatPolicy::EARLY_CONFIRM_PERCENT
+                : CourseSeatPolicy::EARLY_CONFIRM_PERCENT_OTHER;
+        }
 
         return CourseSeatPolicy::hasSeat(
             $this->courseLimit($course->category_id, $course->location_id),
@@ -174,6 +179,10 @@ class CourseAutoConfirmService
         $tomorrow = $today->copy()->addDay()->toDateString();
 
         $courses = Course::where('state', '!=', self::COURSE_CANCELLED)
+            // แอดมินเปิดรับสมัครอีกครั้งเองหลังตัดรอบ → ไม่ปิดซ้ำ/ไม่ยืนยัน-ยกเลิกอัตโนมัติ จนถึงวันเริ่มคอร์ส
+            ->where(fn($q) => $q->where('state', '!=', self::COURSE_OPEN)
+                ->orWhereNull('note')
+                ->orWhere('note', 'not like', Course::NOTE_REOPENED_PREFIX . '%'))
             ->where(function ($q) use ($startDate, $tomorrow) {
                 $q->whereDate('date_start', $startDate)
                     ->orWhere(fn($late) => $late->where('state', self::COURSE_OPEN)
@@ -219,6 +228,7 @@ class CourseAutoConfirmService
             $summary['closed'] = true;
             if (!$dryRun) {
                 $course->state = self::COURSE_CLOSED;
+                $course->note = Course::autoCloseNote(Course::NOTE_CUTOFF);
                 $course->save();
             }
         }

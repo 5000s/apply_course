@@ -178,6 +178,18 @@ class Course extends Model
     const LOCATION_ONNUT    = 4; // อ่อนนุช (กรุงเทพ)
     const LOCATION_PHUKET   = 5; // ภูเก็ต
 
+    /** รถตู้ของมูลนิธิฯ (ออกจากอ่อนนุช) มีเฉพาะคอร์สที่สระบุรี */
+    public function hasVan(): bool
+    {
+        return (int) $this->location_id === self::LOCATION_SARABURI;
+    }
+
+    /** ค่า applies.van ที่ควรบันทึกจากฟอร์ม — คอร์สที่ไม่มีรถตู้เป็น "no" เสมอ */
+    public function vanChoice($value): string
+    {
+        return $this->hasVan() && Apply::wantsVan($value) ? Apply::VAN_YES : Apply::VAN_NO;
+    }
+
     /**
      * เวลาเริ่มคอร์สตามสถานที่และจำนวนวัน
      * Course start time by location and duration.
@@ -262,6 +274,73 @@ class Course extends Model
         $cutoff = $this->applyCutoffDate();
 
         return $cutoff !== null && ($now ?? now())->gte($cutoff);
+    }
+
+    // ---- เปิด/ปิดรับสมัคร + บันทึกลง courses.note (varchar 255) ----
+    const STATE_OPEN = 'เปิดรับสมัคร';
+    const NOTE_MAX_LENGTH = 255;
+    const NOTE_REOPENED_PREFIX = 'เปิดรับสมัครอีกครั้งโดยแอดมิน: ';
+    const NOTE_CUTOFF = 'ตัดรอบ 7 วัน';
+    const NOTE_COURSE_DAY = 'ถึงวันเริ่มคอร์ส';
+    const NOTE_TIME_FORMAT = 'd/m/Y H:i';
+    const NOTE_TIMEZONE = 'Asia/Bangkok'; // แอปรันเป็น UTC แต่เวลาใน note ให้คนไทยอ่าน
+
+    /**
+     * แอดมินเปิดรับสมัครเองหลังวันตัดรอบ → ระบบไม่ปิดซ้ำจนถึงวันเริ่มคอร์ส
+     * (ดูจาก note ที่ระบบเขียนตอนแอดมินบันทึก และสถานะต้องยังเป็น "เปิดรับสมัคร")
+     */
+    public function isAdminReopened(): bool
+    {
+        return $this->state === self::STATE_OPEN
+            && str_starts_with((string) $this->note, self::NOTE_REOPENED_PREFIX);
+    }
+
+    // ปิดรับสมัครออนไลน์เพราะถึงวันตัดรอบ เว้นแต่แอดมินเปิดเองอีกครั้ง
+    public function isOnlineApplyClosed(?Carbon $now = null): bool
+    {
+        return $this->isPastApplyCutoff($now) && !$this->isAdminReopened();
+    }
+
+    /**
+     * เรียกตอนแอดมินบันทึกคอร์ส (สร้าง/แก้ไข) หลังตั้ง state ใหม่แล้ว เพื่อบันทึกการกระทำลง note
+     * - เปิดรับสมัครหลังวันตัดรอบ → ทำเครื่องหมาย "เปิดอีกครั้งโดยแอดมิน" (บันทึกซ้ำไม่ทับเวลาเดิม)
+     * - เปลี่ยนสถานะอื่น หรือเปิดก่อนวันตัดรอบขณะมีเครื่องหมายเดิม → บันทึกสถานะใหม่ (เครื่องหมายเดิมหายไป)
+     * - สถานะไม่เปลี่ยน → ไม่แตะ note
+     */
+    public function recordAdminStateChange(?string $previousState, ?string $adminName, ?Carbon $now = null): void
+    {
+        $now = $now ?? now();
+        $by = trim((string) $adminName) !== '' ? trim($adminName) : 'ไม่ทราบชื่อ';
+        $time = self::noteTime($now);
+        $wasReopened = str_starts_with((string) $this->note, self::NOTE_REOPENED_PREFIX);
+
+        if ($this->state === self::STATE_OPEN && $this->isPastApplyCutoff($now)) {
+            if (!($wasReopened && $previousState === self::STATE_OPEN)) {
+                $this->note = self::fitNote(self::NOTE_REOPENED_PREFIX . "{$by} {$time}");
+            }
+            return;
+        }
+
+        if ($this->state !== $previousState || $wasReopened) {
+            $this->note = self::fitNote("{$this->state} โดยแอดมิน: {$by} {$time}");
+        }
+    }
+
+    // ข้อความ note ตอนระบบปิดรับสมัครเอง (ตัดรอบ 7 วัน / ถึงวันเริ่มคอร์ส)
+    public static function autoCloseNote(string $reason, ?Carbon $now = null): string
+    {
+        return self::fitNote("ปิดรับสมัครอัตโนมัติ ({$reason}) " . self::noteTime($now ?? now()));
+    }
+
+    private static function noteTime(Carbon $time): string
+    {
+        return $time->copy()->setTimezone(self::NOTE_TIMEZONE)->format(self::NOTE_TIME_FORMAT);
+    }
+
+    // ตัดชื่อที่ยาวเกินออก ให้ยังคงขึ้นต้นด้วยข้อความเดิม (ใช้เช็คเครื่องหมาย) และไม่เกินขนาดคอลัมน์
+    private static function fitNote(string $note): string
+    {
+        return mb_substr($note, 0, self::NOTE_MAX_LENGTH);
     }
 
 

@@ -46,7 +46,10 @@
         var isViewingDeleted = false;
 
         function deleteMember(id, name) {
-            if (confirm("คุณแน่ใจที่จะลบ " + name + " หรือไม่?")) {
+            swalConfirm("คุณแน่ใจที่จะลบ " + name + " หรือไม่?", {danger: true}).then(function(ok) {
+                if (!ok) {
+                    return;
+                }
                 $.ajax({
                     url: '/admin/member/soft-delete/' + id,
                     type: 'POST',
@@ -55,22 +58,25 @@
                     },
                     success: function(response) {
                         if (response.success) {
-                            alert(response.message);
+                            swalAlert(response.message, 'success');
                             $('#member_table').DataTable().ajax.reload(null, false);
                         } else {
-                            alert('ไม่สามารถลบได้');
+                            swalAlert('ไม่สามารถลบได้', 'error');
                         }
                     },
                     error: function(err) {
                         console.error('Error deleting member', err);
-                        alert('เกิดข้อผิดพลาดในการเชื่อมต่อกับเซิร์ฟเวอร์');
+                        swalAlert('เกิดข้อผิดพลาดในการเชื่อมต่อกับเซิร์ฟเวอร์', 'error');
                     }
                 });
-            }
+            });
         }
 
         function restoreMember(id, name) {
-            if (confirm("คุณแน่ใจที่จะกู้คืนสมาชิก " + name + " หรือไม่?")) {
+            swalConfirm("คุณแน่ใจที่จะกู้คืนสมาชิก " + name + " หรือไม่?").then(function(ok) {
+                if (!ok) {
+                    return;
+                }
                 $.ajax({
                     url: '/admin/member/restore/' + id,
                     type: 'POST',
@@ -79,18 +85,18 @@
                     },
                     success: function(response) {
                         if (response.success) {
-                            alert(response.message);
+                            swalAlert(response.message, 'success');
                             $('#member_table').DataTable().ajax.reload(null, false);
                         } else {
-                            alert('ไม่สามารถกู้คืนได้');
+                            swalAlert('ไม่สามารถกู้คืนได้', 'error');
                         }
                     },
                     error: function(err) {
                         console.error('Error restoring member', err);
-                        alert('เกิดข้อผิดพลาดในการเชื่อมต่อกับเซิร์ฟเวอร์');
+                        swalAlert('เกิดข้อผิดพลาดในการเชื่อมต่อกับเซิร์ฟเวอร์', 'error');
                     }
                 });
-            }
+            });
         }
 
         $(document).ready(function() {

@@ -382,7 +382,7 @@
 
                 try{
                     const formData = new FormData(form);
-                    const response = await fetch(requestUrl, {
+                    const response = await csrfFetch(requestUrl, {
                         method: 'POST',
                         headers: {
                             'Accept': 'application/json',
@@ -435,7 +435,7 @@
                     if (recipientInput) formData.set('recipient', recipientInput.value);
                     formData.set('code', (otpCodeInput.value || '').trim());
 
-                    const response = await fetch(confirmUrl, {
+                    const response = await csrfFetch(confirmUrl, {
                         method: 'POST',
                         headers: {
                             'Accept': 'application/json',

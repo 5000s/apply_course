@@ -38,7 +38,7 @@
                 </h3>
                 <p style="margin:0 0 8px;color:#666;font-size:13px;">
                     เริ่มคอร์ส {{ $course['date_text'] }} · รหัสคอร์ส {{ $course['course_id'] }}
-                    · ศิษย์ใหม่รอยืนยัน {{ count($course['students']) }} คน · ขอรถตู้ {{ $course['van'] }} คน
+                    · ศิษย์ใหม่รอยืนยัน {{ count($course['students']) }} คน@if ($course['has_van']) · ขอรถตู้ {{ $course['van'] }} คน @endif
                 </p>
 
                 <table style="{{ $table }}">

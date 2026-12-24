@@ -150,45 +150,30 @@
         }
     @endphp
 
-    <div class="container py-5">
-        <div class="row justify-content-center">
-            <div class="col-lg-8">
-                <div class="card shadow-sm border-0">
-                    <div class="card-body p-4 p-md-5">
+    <x-apply.frame :email="isset($is_email)">
 
-                        <div class="text-center mb-4">
-                            <div class="mb-3 {{ $waitingPosition ? 'text-warning' : 'text-primary' }}">
-                                @if ($waitingPosition)
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor"
-                                        class="bi bi-exclamation-triangle-fill" viewBox="0 0 16 16">
-                                        <path
-                                            d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2" />
-                                    </svg>
-                                @else
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor"
-                                        class="bi bi-clock-fill" viewBox="0 0 16 16">
-                                        <path
-                                            d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z" />
-                                    </svg>
-                                @endif
+                        <div class="text-center mb-4" style="text-align: center; margin-bottom: 24px;">
+                            <div class="mb-3 {{ $waitingPosition ? 'text-warning' : 'text-primary' }}"
+                                style="margin-bottom: 16px; color: {{ $waitingPosition ? '#ffc107' : '#0d6efd' }};">
+                                <x-apply.status-icon :type="$waitingPosition ? 'warning' : 'pending'" :email="isset($is_email)" />
                             </div>
                             @if ($waitingPosition)
-                                <div class="border border-warning rounded-2 px-3 py-2 d-inline-block">
-                                    <h4 class="fw-bold text-warning-emphasis mb-0">{{ $waitingHeader }}</h4>
+                                <div class="border border-warning rounded-2 px-3 py-2 d-inline-block" style="display: inline-block; border: 1px solid #ffc107; border-radius: 4px; padding: 8px 16px;">
+                                    <h4 class="fw-bold text-warning-emphasis mb-0" style="font-weight: 700; color: #664d03; margin: 0;">{{ $waitingHeader }}</h4>
                                 </div>
                             @else
-                                <h2 class="fw-bold text-primary">{{ $txt['header_success'] }}</h2>
+                                <h2 class="fw-bold text-primary" style="font-weight: 700; color: #0d6efd; margin: 0 0 8px;">{{ $txt['header_success'] }}</h2>
                             @endif
                         </div>
 
                         @if ($waitingPosition)
-                            <div class="alert alert-warning border-warning bg-warning bg-opacity-25">
+                            <div class="alert alert-warning border-warning bg-warning bg-opacity-25" style="background: #fff0c1; border: 1px solid #ffc107; border-radius: 6px; padding: 16px; margin-bottom: 16px; color: #664d03;">
                                 {!! $waitingMsg !!}
                             </div>
                         @else
-                            <div class="alert alert-warning border-warning bg-warning bg-opacity-10">
-                                <h5 class="alert-heading fw-bold">{{ $txt['dear_applicant'] }}</h5>
-                                <p class="mb-0">
+                            <div class="alert alert-warning border-warning bg-warning bg-opacity-10" style="background: #fff9e6; border: 1px solid #ffc107; border-radius: 6px; padding: 16px; margin-bottom: 16px; color: #664d03;">
+                                <h5 class="alert-heading fw-bold" style="font-weight: 700; margin: 0 0 8px;">{{ $txt['dear_applicant'] }}</h5>
+                                <p class="mb-0" style="margin: 0;">
                                     {!! $txt['warning_msg'] !!}
                                 </p>
                             </div>
@@ -206,26 +191,26 @@
                             </ul>
                         </div>
 
-                        <div class="card bg-light border-0 mb-4">
-                            <div class="card-body">
-                                <h5 class="fw-bold mb-3">{{ $txt['details_header'] }}</h5>
-                                <table class="table table-borderless mb-0">
+                        <div class="card bg-light border-0 mb-4" style="background: #f8f9fa; border-radius: 6px; margin-bottom: 24px;">
+                            <div class="card-body" style="padding: 16px;">
+                                <h5 class="fw-bold mb-3" style="font-weight: 700; margin: 0 0 16px;">{{ $txt['details_header'] }}</h5>
+                                <table class="table table-borderless mb-0" style="width: 100%; border-collapse: collapse;">
                                     <tbody>
                                         <tr>
-                                            <th scope="row" style="width: 140px;">{{ $txt['name_label'] }}</th>
-                                            <td>{{ $namePrefix ? $namePrefix . ' ' : '' }}{{ $member->name }} {{ $member->surname }}</td>
+                                            <th scope="row" style="width: 140px; padding: 8px; text-align: left; vertical-align: top;">{{ $txt['name_label'] }}</th>
+                                            <td style="padding: 8px; vertical-align: top;">{{ $namePrefix ? $namePrefix . ' ' : '' }}{{ $member->name }} {{ $member->surname }}</td>
                                         </tr>
                                         {{-- <tr>
-                                            <th scope="row" style="width: 140px;">{{ $txt['email'] }}</th>
-                                            <td>{{ $member->email }}</td>
+                                            <th scope="row" style="width: 140px; padding: 8px; text-align: left; vertical-align: top;">{{ $txt['email'] }}</th>
+                                            <td style="padding: 8px; vertical-align: top;">{{ $member->email }}</td>
                                         </tr>
                                         <tr>
-                                            <th scope="row" style="width: 140px;">{{ $txt['phone'] }}</th>
-                                            <td>{{ $member->phone }}</td>
+                                            <th scope="row" style="width: 140px; padding: 8px; text-align: left; vertical-align: top;">{{ $txt['phone'] }}</th>
+                                            <td style="padding: 8px; vertical-align: top;">{{ $member->phone }}</td>
                                         </tr> --}}
                                         <tr>
-                                            <th scope="row">{{ $txt['course_label'] }}</th>
-                                            <td>
+                                            <th scope="row" style="padding: 8px; text-align: left; vertical-align: top;">{{ $txt['course_label'] }}</th>
+                                            <td style="padding: 8px; vertical-align: top;">
                                                 @php $startTime = $course->getCourseStartTime($lang); @endphp
                                                 {{ $courseTitle }} <br>
                                                 {{ $locationName }}<br>
@@ -237,10 +222,10 @@
                                                 @php $emergencyPhone = $location->phone ?? null; @endphp
                                                 @if ($emergencyPhone)
                                                     @php $noticeParts = explode(':phone', $txt['emergency_notice']); @endphp
-                                                    <div class="mt-2 text-muted small">
+                                                    <div class="mt-2 text-muted small" style="margin-top: 8px; color: #6c757d; font-size: 14px;">
                                                         {{ trim($noticeParts[0]) }}
                                                         <strong class="fs-5 text-dark"
-                                                            style="white-space: nowrap;">{{ $emergencyPhone }}</strong>{{ $lang === 'en' ? '.' : '' }}
+                                                            style="white-space: nowrap; font-size: 20px; color: #212529;">{{ $emergencyPhone }}</strong>{{ $lang === 'en' ? '.' : '' }}
                                                         <br>
                                                         {{ trim($noticeParts[1] ?? '') }}
                                                     </div>
@@ -266,9 +251,5 @@
                             </div>
                         @endif
 
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    </x-apply.frame>
 @endsection

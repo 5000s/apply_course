@@ -18,15 +18,156 @@
             text-align: center
         }
 
-        .btn-in-table {
-            margin: 3px;
-            /* font-size: 90%; */
-            text-align: center;
+        /* ตารางรายชื่อผู้สมัคร: แถวเตี้ย คอลัมน์กว้างตามเนื้อหา ข้อความยาวตัดบรรทัดภายในความกว้างสูงสุดของแต่ละคอลัมน์ */
+        #myTable {
+            --cell-pad-y: 4px;
+            --cell-pad-x: 6px;
+            --wrap-max: 11rem;
+            --contact-max: 12rem;
+            --remark-min: 9rem;
+            --remark-max: 13rem;
+            --history-max: 15rem;
+            --history-line: 16px;
+            --history-visible-lines: 2; /* เมื่อย่อ: 2 บรรทัด + ปุ่ม "อีก N" = สูงเท่า 3 บรรทัด */
+            width: 100%;
+            font-size: 13px;
+        }
+
+        #myTable thead td,
+        #myTable tbody td {
+            padding: var(--cell-pad-y) var(--cell-pad-x);
+            line-height: 1.35;
+            vertical-align: middle;
             white-space: nowrap;
         }
 
-        #myTable {
-            font-size: 14px;
+        /* ไม่กำหนดความกว้างคอลัมน์: ที่ว่างที่เหลือบนจอกว้างกระจายให้ทุกคอลัมน์ตามสัดส่วน
+           ไม่กองอยู่ที่คอลัมน์ใดคอลัมน์หนึ่ง */
+        #myTable thead td {
+            padding-right: 16px; /* ที่ว่างสำหรับลูกศรเรียงลำดับ */
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* ข้อความยาว: ตัดบรรทัดภายในความกว้างสูงสุด ไม่ดันคอลัมน์ให้กว้าง */
+        #myTable .cell-wrap {
+            width: max-content;
+            max-width: var(--wrap-max);
+            margin-inline: auto;
+            white-space: normal;
+            overflow-wrap: anywhere; /* คำยาวไม่มีช่องว่าง (เช่นอีเมล) ไม่ล้นไปคอลัมน์ข้าง ๆ */
+        }
+
+        #myTable .cell-contact {
+            max-width: var(--contact-max);
+            margin-inline: 0;
+        }
+
+        /* ข้อความ + ปุ่มแก้ไขเล็กในบรรทัดเดียวกัน */
+        #myTable .cell-edit {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+        }
+
+        #myTable .remark-col .remark-display {
+            min-width: var(--remark-min);
+            max-width: var(--remark-max);
+            white-space: normal;
+            overflow-wrap: break-word;
+        }
+
+        /* คอร์สล่าสุด: ถ้าเกิน 3 บรรทัด แสดง 2 บรรทัดแรก ที่เหลือกดดูได้ — ชื่อคอร์สยาวตัดด้วย … แต่วันที่แสดงครบเสมอ */
+        #myTable .history > div {
+            display: flex;
+            gap: 0.25em;
+            max-width: var(--history-max);
+            height: var(--history-line);
+            line-height: var(--history-line);
+        }
+
+        #myTable .history-name {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #myTable .history-date {
+            flex: none;
+        }
+
+        #myTable .history.is-clamped {
+            max-height: calc(var(--history-line) * var(--history-visible-lines));
+            overflow: hidden;
+        }
+
+        #myTable .history-heading {
+            font-weight: 700;
+        }
+
+        #myTable .history-toggle {
+            padding: 0;
+            font-size: 11px;
+            line-height: var(--history-line);
+            color: #2563eb;
+        }
+
+        #myTable .history-toggle:hover,
+        #myTable .history-toggle:focus-visible {
+            text-decoration: underline;
+        }
+
+        #myTable .status-line,
+        #myTable .row-actions {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        /* width: max-content = ขึ้นบรรทัดใหม่เฉพาะเมื่อยาวเกิน max-width (เช่นมีป้ายแม่ครัว) */
+        #myTable .status-line {
+            flex-wrap: wrap;
+            width: max-content;
+            max-width: 9.5rem;
+            margin-inline: auto;
+        }
+
+        #myTable .updated-by {
+            margin-top: 2px;
+            font-size: 11px;
+            color: #6b7280;
+        }
+
+        #myTable a.btn,
+        #myTable a.btn:hover {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        /* จอแคบ: ลดระยะและความกว้างสูงสุด ปุ่มท้ายแถวขึ้น 2 บรรทัด เพื่อลดความกว้างตาราง */
+        @media (max-width: 1599px) {
+            #myTable {
+                --cell-pad-x: 3px;
+                --wrap-max: 7.5rem;
+                --contact-max: 9rem;
+                --remark-min: 6rem;
+                --remark-max: 9rem;
+                --history-max: 10.5rem;
+                font-size: 12px;
+            }
+
+            #myTable .row-actions {
+                flex-wrap: wrap;
+                width: max-content;
+                max-width: 8rem; /* พอดีปุ่ม 2 ปุ่มต่อบรรทัด */
+                margin-inline: auto;
+            }
+
+            #myTable .row-actions .btn {
+                padding-inline: 0.35rem;
+            }
         }
     </style>
 
@@ -160,22 +301,24 @@
             <table id="myTable" class="table table-striped">
                 <thead>
                     <tr>
-                        <td class="text-center " style="width: 30px;">#</td>
-                        <td class="text-center eprint" style="width: 30px;">uid</td>
-                        <td class="text-center eprint" style="width: 60px;">สมัครเมื่อ</td>
+                        <td class="text-center ">#</td>
+                        <td class="text-center eprint">uid</td>
+                        <td class="text-center eprint">สมัครเมื่อ</td>
                         <td class="text-center eprint">เพศ</td>
-                        <td class="text-center" style="width: 100px;">ชื่อ</td>
+                        <td class="text-center">ชื่อ</td>
                         <td class="text-center eprint" style="display: none;">ชื่อจริง</td>
                         <td class="text-center eprint" style="display: none;">นามกสุล</td>
                         <td class="text-center eprint">อายุ</td>
                         <td class="text-center eprint" style="display: none;">โรคประจำตัว</td>
-                        <td class="text-center " style="width: 120px;">การศึกษา/อาชีพ</td>
+                        <td class="text-center ">การศึกษา/อาชีพ</td>
                         <td class="text-center " style="display: none;">ความเชี่ยวชาญ</td>
                         <td class="text-center " style="display: none;">อาชีพ</td>
                         <td class="text-center " style="display: none;">การศึกษา</td>
                         <td class="text-center eprint">สัญชาติ</td>
-                        <td class="text-center eprint" style="width: 20px;">ศิษย์</td>
-                        <td class="text-center eprint" style="width: 20px;">รถตู้</td>
+                        <td class="text-center eprint">ศิษย์</td>
+                        @if ($course->hasVan())
+                            <td class="text-center eprint">รถตู้</td>
+                        @endif
                         <td class="text-center eprint" style="display: none;">ติดต่อทาง</td>
                         <td class="text-center eprint" style="display: none;">โทร</td>
                         <td class="text-center eprint" style="display: none;">อีเมล</td>
@@ -184,10 +327,10 @@
                         {{-- <td class="text-center eprint">role</td> --}}
                         <td class="text-center">ที่พัก</td>
                         <td class="text-center eprint" style="display: none;">ที่พัก</td>
-                        <td class="text-center " style="width: 145px;">ติดต่อ</td>
-                        <td class="text-center eprint" style="width: 20px;">ห่างคอร์ส<br>(เดือน)</td>
-                        <td class="text-center eprint" style="width: 200px;">คอร์สล่าสุด</td>
-                        <td class="text-center remark-col " style="max-width: 100px;">เพิ่มเติม</td>
+                        <td class="text-center ">ติดต่อ</td>
+                        <td class="text-center eprint">ห่างคอร์ส<br>(เดือน)</td>
+                        <td class="text-center eprint">คอร์สล่าสุด</td>
+                        <td class="text-center remark-col">เพิ่มเติม</td>
                         <td class="text-center eprint" style="display: none;">เพิ่มเติม</td>
                         <td class="text-center ">สถานะ</td>
                         <td class="text-center eprint" style="display: none;">สถานะ</td>
@@ -247,15 +390,17 @@
                             <td class="text-center" style="display: none;">{{ $member->medical_condition }}</td>
 
                             <td class="text-center">
-                                @if (strlen($member->expertise) > 1)
-                                    {{ $member->expertise }} <br>
-                                @endif
-                                @if (strlen($member->career) > 1)
-                                    {{ $member->career }} <br>
-                                @endif
-                                @if (strlen($member->degree) > 1)
-                                    {{ $member->degree }}
-                                @endif
+                                <div class="cell-wrap">
+                                    @if (strlen($member->expertise) > 1)
+                                        {{ $member->expertise }} <br>
+                                    @endif
+                                    @if (strlen($member->career) > 1)
+                                        {{ $member->career }} <br>
+                                    @endif
+                                    @if (strlen($member->degree) > 1)
+                                        {{ $member->degree }}
+                                    @endif
+                                </div>
                             </td>
 
                             <td class="text-center" style="display: none;">{{ $member->expertise }}</td>
@@ -268,9 +413,15 @@
                             <td class="text-center">
                                 {{ $member->status === 'ศิษย์เตโชวิปัสสนา' ? 'O' : 'N' }}
                             </td>
+                            @if ($course->hasVan())
                             <td class="text-center">
-                                {{ $member->van === 'yes' ? 'Y' : '' }}
+                                @php $wantsVan = \App\Models\Apply::wantsVan($member->van); @endphp
+                                <button type="button"
+                                    class="btn btn-xs toggle-van {{ $wantsVan ? 'btn-active' : 'btn-ghost' }}"
+                                    data-apply-id="{{ $member->apply_id }}" data-van="{{ $wantsVan ? 'yes' : 'no' }}"
+                                    title="คลิกเพื่อเปลี่ยนการใช้รถตู้">{{ $wantsVan ? 'Y' : '–' }}</button>
                             </td>
+                            @endif
 
 
                             <td class="text-left" style="display: none">
@@ -291,14 +442,13 @@
 
                             {{-- <td class="text-center">{{ $member->role }}</td> --}}
 
-                            <td class="text-center relative px-2 shelter-col">
-                                <span class="shelter-display">
-                                    {{ $member->shelter }}
-
-                                </span>
-                                <button class="btn btn-sm btn-circle btn-outline absolute top-1 right-1 edit-shelter"
+                            <td class="text-center shelter-col">
+                                <div class="cell-edit">
+                                    <span class="shelter-display">{{ $member->shelter }}</span>
+                                    <button type="button" class="btn btn-xs btn-circle btn-ghost edit-shelter"
                                     data-apply-id="{{ $member->apply_id }}" data-shelter="{{ $member->shelter }}"
-                                    title="แก้ไขที่พัก">✏️</button>
+                                    title="แก้ไขที่พัก" aria-label="แก้ไขที่พัก">✏️</button>
+                                </div>
                             </td>
 
                             <td class="text-left align-center relative px-2 shelter-col" style="display: none;"
@@ -310,12 +460,13 @@
 
 
                             <td class="text-left" style="font-size: 12px">
-
-                                P: {{ $member->phone }}<br>
                                 @php
                                     $email = str_replace('@', '<wbr>@', e($member->email));
                                 @endphp
-                                E: {!! $email !!}
+                                <div class="cell-wrap cell-contact">
+                                    <span class="whitespace-nowrap">P: {{ $member->phone }}</span><br>
+                                    E:&nbsp;{!! $email !!}
+                                </div>
                             </td>
 
                             <td class="text-center" style="font-size: 12px" data-order="{{ $member->gap }}">
@@ -325,26 +476,31 @@
                                 @php
                                     $courses = $completedCourses[$member->uid] ?? [];
                                     $coursesService = $completedServiceCourses[$member->uid] ?? [];
+                                    $historyLines = count($courses) + (count($coursesService) > 0 ? count($coursesService) + 1 : 0);
+                                    $historyHidden = $historyLines > 3 ? $historyLines - 2 : 0;
                                 @endphp
 
-                                @foreach ($courses as $co)
-                                    <div class="whitespace-nowrap">{{ str_replace('คอร์ส', '', $co->category) }}
-                                        ({{ \Carbon\Carbon::parse($co->date_start)->format('d/m/y') }})
-                                    </div>
-                                @endforeach
-
-                                @if (count($coursesService) > 0)
-                                    <div style="font-weight: bolder; margin-top: 4px;">ธรรมบริกร</div>
-                                    @foreach ($coursesService as $co)
-                                        <div class="whitespace-nowrap">{{ str_replace('คอร์ส', '', $co->category) }}
-                                            ({{ \Carbon\Carbon::parse($co->date_start)->format('d/m/y') }})
-                                        </div>
+                                <div class="history {{ $historyHidden > 0 ? 'is-clamped' : '' }}">
+                                    @foreach ($courses as $co)
+                                        <div title="{{ $co->category }}"><span class="history-name">{{ str_replace('คอร์ส', '', $co->category) }}</span> <span class="history-date">({{ \Carbon\Carbon::parse($co->date_start)->format('d/m/y') }})</span></div>
                                     @endforeach
+    
+                                    @if (count($coursesService) > 0)
+                                        <div class="history-heading">ธรรมบริกร</div>
+                                        @foreach ($coursesService as $co)
+                                            <div title="{{ $co->category }}"><span class="history-name">{{ str_replace('คอร์ส', '', $co->category) }}</span> <span class="history-date">({{ \Carbon\Carbon::parse($co->date_start)->format('d/m/y') }})</span></div>
+                                        @endforeach
+                                    @endif
+                                </div>
+                                @if ($historyHidden > 0)
+                                    <button type="button" class="history-toggle no-export" aria-expanded="false"
+                                        data-more="อีก {{ $historyHidden }} ▾">อีก {{ $historyHidden }} ▾</button>
                                 @endif
                             </td>
-                            <td class="text-left align-center relative px-2 remark-col"
+                            <td class="text-left remark-col"
                                 data-order="{{ $member->remark ?? 0 }}">
-                                <div class="remark-display truncate pr-8">
+                                <div class="cell-edit">
+                                <div class="remark-display">
 
 
                                     {{-- Show custom join/leave date here   --}}
@@ -373,9 +529,10 @@
 
 
                                 </div>
-                                <button class="btn btn-sm btn-circle btn-outline absolute top-1 right-1 edit-remark"
+                                <button type="button" class="btn btn-xs btn-circle btn-ghost edit-remark"
                                     data-apply-id="{{ $member->apply_id }}" data-value="{{ e($member->remark) }}"
-                                    title="แก้ไขข้อมูลเพิ่มเติม">✏️</button>
+                                    title="แก้ไขข้อมูลเพิ่มเติม" aria-label="แก้ไขข้อมูลเพิ่มเติม">✏️</button>
+                                </div>
                             </td>
                             <td class="text-left align-center relative px-2 remark-col" style="display: none;"
                                 data-order="{{ $member->remark ?? 0 }}">
@@ -385,7 +542,6 @@
                             </td>
 
                             <td class="text-center" style="font-size: 12px">
-                                <span class="state-display">{{ $member->state }}</span>
                                 @php
                                     $cookRoleLabel =
                                         $member->role === 'แม่ครัว'
@@ -394,11 +550,13 @@
                                                 ? 'ผู้ช่วย'
                                                 : '');
                                 @endphp
+                                <div class="status-line">
+                                <span class="state-display">{{ $member->state }}</span>
                                 <div class="cook-role-wrap" @if (!$cookRoleLabel) style="display: none;" @endif>
                                     <span class="badge bg-warning text-dark cook-role-display">{{ $cookRoleLabel }}</span>
                                 </div>
-                                <div class="dropdown dropdown-hover">
-                                    <div tabindex="0" role="button" class="btn btn-sm btn-active">แก้ไข</div>
+                                <div class="dropdown dropdown-hover dropdown-end">
+                                    <div tabindex="0" role="button" class="btn btn-xs btn-active">แก้ไข</div>
                                     <ul tabindex="0"
                                         class="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-52">
                                         <li>
@@ -423,10 +581,9 @@
                                         </li>
                                     </ul>
                                 </div>
-                                <br>
-                                แก้ไขโดย: <span
-                                    class="updated-by-display">{{ $member->updated_by === 'Anonymous' ? 'NA' : $member->updated_by }}</span>
-
+                                </div>
+                                <div class="updated-by">แก้ไขโดย: <span
+                                        class="updated-by-display">{{ $member->updated_by === 'Anonymous' ? 'NA' : $member->updated_by }}</span></div>
                             </td>
 
                             <td class="text-left" style="display: none">
@@ -434,14 +591,12 @@
                             </td>
 
                             <td class="text-center">
-                                <div class="flex flex-col items-center gap-1">
+                                <div class="row-actions">
 
-                                    <a href="{{ route('courses.show', ['course_id' => $member->course_id, 'member_id' => $member->uid]) }}"
-                                        target="_blank">
-                                        <button class="btn btn-sm btn-active btn-in-table">ใบสมัคร</button>
-                                    </a>
+                                    <a class="btn btn-xs btn-active" target="_blank"
+                                        href="{{ route('courses.show', ['course_id' => $member->course_id, 'member_id' => $member->uid]) }}">ใบสมัคร</a>
 
-                                    <button class="btn btn-sm btn-active btn-in-table btn-date-edit"
+                                    <button type="button" class="btn btn-xs btn-active btn-date-edit"
                                         data-apply-id="{{ $member->apply_id }}"
                                         data-join-date="{{ $member->join_date ? \Carbon\Carbon::parse($member->join_date)->format('Y-m-d') : \Carbon\Carbon::parse($course->date_start)->format('Y-m-d') }}"
                                         data-leave-date="{{ $member->leave_date ? \Carbon\Carbon::parse($member->leave_date)->format('Y-m-d') : \Carbon\Carbon::parse($course->date_end)->format('Y-m-d') }}">
@@ -453,8 +608,8 @@
 
 
 
-                                    <div class="dropdown dropdown-hover">
-                                        <div tabindex="0" role="button" class="btn btn-sm btn-active">สมัครอื่นๆ</div>
+                                    <div class="dropdown dropdown-hover dropdown-end">
+                                        <div tabindex="0" role="button" class="btn btn-xs btn-active">สมัครอื่นๆ</div>
                                         <ul tabindex="0"
                                             class="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-52">
                                             <li>
@@ -647,6 +802,7 @@
             // 1) init DataTable + Buttons
             var table = $('#myTable').DataTable({
                 pageLength: 100,
+                autoWidth: false, // ความกว้างคอลัมน์คุมด้วย CSS ของ #myTable
                 order: [
                     [1, 'asc']
                 ],
@@ -667,6 +823,11 @@
                         format: {
                             body: function(data, row, col, node) {
                                 var $cell = $(node);
+                                // รถตู้: ส่งออก Y หรือว่าง (ไม่ส่งออกขีด "–" ที่ใช้แสดงบนหน้าจอ)
+                                var $van = $cell.find('.toggle-van');
+                                if ($van.length) {
+                                    return $van.attr('data-van') === 'yes' ? 'Y' : '';
+                                }
                                 // if this cell has a .remark-display inside, export only that
                                 var $disp = $cell.find('.remark-display');
                                 if ($disp.length) {
@@ -675,6 +836,7 @@
 
                                 // preserve line breaks for Excel export
                                 var $clone = $cell.clone();
+                                $clone.find('.no-export').remove(); // เช่นปุ่ม "อีก N" ของคอร์สล่าสุด
 
                                 // Strip accidental newlines from Blade HTML indentation BEFORE adding our own
                                 $clone.html($clone.html().replace(/\n/g, ' '));
@@ -697,6 +859,22 @@
                     }
 
                 }]
+            });
+
+            // คอร์สล่าสุด: ดูทั้งหมด / ย่อ
+            // เปลี่ยนข้อความหมายเหตุโดยคงป้าย "เข้า: x-y" ไว้ (ใส่เป็นข้อความ ไม่ใช่ HTML)
+        function setRemarkText($display, text) {
+            $display.contents().filter(function() {
+                return this.nodeType === Node.TEXT_NODE;
+            }).remove();
+            $display.prepend(document.createTextNode(text + ' '));
+        }
+
+        $('#myTable').on('click', '.history-toggle', function() {
+                var $btn = $(this);
+                var isOpen = $btn.attr('aria-expanded') === 'true';
+                $btn.prev('.history').toggleClass('is-clamped', isOpen);
+                $btn.attr('aria-expanded', String(!isOpen)).text(isOpen ? $btn.data('more') : 'ย่อ ▴');
             });
 
             // find the zero-based index of our “เพิ่มเติม” column
@@ -730,14 +908,16 @@
                         // 1️⃣ update the displayed text
                         var $oldDisp = $td.find('span[data-course-start]');
                         if ($oldDisp.length) {
-                            var labelHtml = $oldDisp.find('label')[0]?.outerHTML || '';
-                            $oldDisp.html(newVal + ' ' + labelHtml);
+                            setRemarkText($oldDisp, newVal);
                         } else {
                             $td.find('.remark-display').text(newVal);
                         }
 
                         // 2️⃣ update the data-order (for sorting/export)
                         $td.attr('data-order', newVal === '—' ? 0 : newVal);
+
+                        // คอลัมน์ซ่อนที่ใช้ส่งออก Excel ต้องตรงกับที่แสดงบนจอ
+                        $tr.children('td.remark-col').not($td).find('.remark-display').text(newVal);
 
                         // 3️⃣ let DataTables refresh its view (no cell.data() needed)
                         table.row($tr).invalidate().draw(false);
@@ -749,7 +929,7 @@
                         $('#modal-remark').prop('checked', false);
                     })
                     .fail(function(xhr) {
-                        alert('บันทึกไม่สำเร็จ: ' + xhr.responseText);
+                        swalAlert('บันทึกไม่สำเร็จ: ' + xhr.responseText, 'error');
                     });
             });
 
@@ -773,6 +953,34 @@
                 } else {
                     $('#shelter-room-container').hide();
                 }
+            });
+
+            // สลับสถานะรถตู้ (yes/no) ของผู้สมัคร
+            $('#myTable').on('click', '.toggle-van', function() {
+                var $btn = $(this);
+                var $tr = $btn.closest('tr');
+                var newVan = $btn.data('van') === 'yes' ? 'no' : 'yes';
+
+                $btn.prop('disabled', true);
+                $.post('/admin/apply/' + $btn.data('apply-id') + '/van', {
+                    _token: $('meta[name="csrf-token"]').attr('content'),
+                    van: newVan
+                }).done(function(res) {
+                    if (res.status === 'ok') {
+                        $btn.data('van', res.van).attr('data-van', res.van)
+                            .text(res.van === 'yes' ? 'Y' : '–')
+                            .toggleClass('btn-active', res.van === 'yes')
+                            .toggleClass('btn-ghost', res.van !== 'yes');
+                        $tr.find('.updated-by-display').text(res.updated_by === 'Anonymous' ? 'NA' : res.updated_by);
+                        table.row($tr).invalidate().draw(false);
+                    } else {
+                        swalAlert('ผิดพลาดในการบันทึกรถตู้', 'error');
+                    }
+                }).fail(function(xhr) {
+                    swalAlert('บันทึกไม่สำเร็จ: ' + ((xhr.responseJSON && xhr.responseJSON.message) || xhr.status), 'error');
+                }).always(function() {
+                    $btn.prop('disabled', false);
+                });
             });
 
             $('#form-shelter').on('submit', function(e) {
@@ -810,22 +1018,22 @@
                             var $td = $tr.children('td').eq(remarkColIndex);
                             var $oldDisp = $td.find('span[data-course-start]');
                             if ($oldDisp.length) {
-                                var labelHtml = $oldDisp.find('label')[0]?.outerHTML || '';
-                                $oldDisp.html(res.remark + ' ' + labelHtml);
+                                setRemarkText($oldDisp, res.remark);
                             } else {
                                 $td.find('.remark-display').text(res.remark);
                             }
                             $td.attr('data-order', res.remark);
+                            $tr.children('td.remark-col').not($td).find('.remark-display').text(res.remark);
                         }
 
                         table.row($tr).invalidate().draw(false);
 
                         $('#modal-shelter').prop('checked', false);
                     } else {
-                        alert('ผิดพลาดในการบันทึกข้อมูลที่พัก');
+                        swalAlert('ผิดพลาดในการบันทึกข้อมูลที่พัก', 'error');
                     }
                 }).fail(function(xhr) {
-                    alert('บันทึกไม่สำเร็จ: ' + xhr.responseText);
+                    swalAlert('บันทึกไม่สำเร็จ: ' + xhr.responseText, 'error');
                 });
             });
 
@@ -861,7 +1069,7 @@
                 var phoneVal = $inputPhone.val().trim();
 
                 if (!nameVal && !phoneVal) {
-                    alert('กรุณากรอกชื่อ หรือเบอร์โทรอย่างน้อยหนึ่งช่อง');
+                    swalAlert('กรุณากรอกชื่อ หรือเบอร์โทรอย่างน้อยหนึ่งช่อง', 'warning');
                     return;
                 }
 
@@ -887,7 +1095,7 @@
                     error: function(err) {
                         $loading.addClass('hidden');
                         console.error(err);
-                        alert('เกิดข้อผิดพลาดขณะค้นหา');
+                        swalAlert('เกิดข้อผิดพลาดขณะค้นหา', 'error');
                     }
                 });
             }
@@ -922,10 +1130,14 @@
             $tableBody.on('click', '.btn-select-member', function() {
                 var memId = $(this).data('id');
                 var memName = $(this).data('name');
-                if (!confirm('ยืนยันเพิ่มคุณ "' + memName + '" เข้าสู่คอร์สนี้?')) {
-                    return;
-                }
+                swalConfirm('ยืนยันเพิ่มคุณ "' + memName + '" เข้าสู่คอร์สนี้?').then(function(ok) {
+                    if (ok) {
+                        addExistingMember(memId);
+                    }
+                });
+            });
 
+            function addExistingMember(memId) {
                 // Call add endpoint
                 $.post("{{ route('admin.courses.addExistingMember') }}", {
                         _token: "{{ csrf_token() }}",
@@ -937,7 +1149,7 @@
                             // alert(res.message);
                             location.reload(); // reload to see new applicant
                         } else {
-                            alert('ไม่สามารถเพิ่มได้: ' + res.message);
+                            swalAlert('ไม่สามารถเพิ่มได้: ' + res.message, 'error');
                         }
                     })
                     .fail(function(xhr) {
@@ -945,9 +1157,9 @@
                         if (xhr.responseJSON && xhr.responseJSON.message) {
                             msg += ': ' + xhr.responseJSON.message;
                         }
-                        alert(msg);
+                        swalAlert(msg, 'error');
                     });
-            });
+            }
 
             // --- DATE EDIT MODAL LOGIC ---
             $('#myTable').on('click', '.btn-date-edit', function() {
@@ -967,7 +1179,7 @@
                 var leaveDate = $('#date-edit-leave').val();
 
                 if (joinDate > leaveDate) {
-                    alert('วันเริ่มเข้าร่วมต้องไม่มากกว่าวันจบการเข้าร่วม');
+                    swalAlert('วันเริ่มเข้าร่วมต้องไม่มากกว่าวันจบการเข้าร่วม', 'warning');
                     return;
                 }
 
@@ -987,29 +1199,23 @@
                             $btn.data('join-date', joinDate);
                             $btn.data('leave-date', leaveDate);
 
-                            // Update the custom date display text under remark
-                            var $customDisplay = $btn.closest('tr').find(
-                                '.custom-date-display');
-                            var cStart = $customDisplay.data('course-start');
-                            var cEnd = $customDisplay.data('course-end');
+                            // Update the custom date label next to the remark
+                            var $dateHost = $btn.closest('tr').find('span[data-course-start]');
+                            var $dateLabel = $dateHost.find('label');
+                            var cStart = $dateHost.attr('data-course-start');
+                            var cEnd = $dateHost.attr('data-course-end');
 
                             var jsJoinDate = joinDate ? joinDate : cStart;
                             var jsLeaveDate = leaveDate ? leaveDate : cEnd;
 
-                            if (jsJoinDate !== cStart || jsLeaveDate !== cEnd) {
-                                // Ex: "2026-03-21" -> "21"
-                                var dJoinMatch = jsJoinDate.split('-')[2];
-                                var dLeaveMatch = jsLeaveDate.split('-')[2];
+                            if (jsJoinDate && jsLeaveDate && (jsJoinDate !== cStart || jsLeaveDate !== cEnd)) {
+                                // Ex: "2026-03-21" -> "21", without the leading zero
+                                var dJoin = jsJoinDate.split('-')[2].replace(/^0+/, '');
+                                var dLeave = jsLeaveDate.split('-')[2].replace(/^0+/, '');
 
-                                // remove leading zero
-                                var dJoin = dJoinMatch.replace(/^0+/, '');
-                                var dLeave = dLeaveMatch.replace(/^0+/, '');
-
-                                $customDisplay.find('.custom-date-text').text(dJoin + '-' +
-                                    dLeave);
-                                $customDisplay.removeClass('hidden');
+                                $dateLabel.text(', เข้า: ' + dJoin + '-' + dLeave).removeClass('hidden');
                             } else {
-                                $customDisplay.addClass('hidden');
+                                $dateLabel.addClass('hidden');
                             }
 
                             // Close modal and show small success visual (or reload if user prefers, but requested ajax)
@@ -1018,7 +1224,7 @@
                             // Optional flash or alert
                             // alert(res.message);
                         } else {
-                            alert('ผิดพลาด: ' + (res.message || 'ไม่ทราบสาเหตุ'));
+                            swalAlert('ผิดพลาด: ' + (res.message || 'ไม่ทราบสาเหตุ'), 'error');
                         }
                     },
                     error: function(xhr) {
@@ -1026,7 +1232,7 @@
                         if (xhr.responseJSON && xhr.responseJSON.message) {
                             msg += ': ' + xhr.responseJSON.message;
                         }
-                        alert(msg);
+                        swalAlert(msg, 'error');
                     }
                 });
             });
@@ -1038,14 +1244,63 @@
                 var url = $btn.attr('href');
                 var $tr = $btn.closest('tr');
 
-                // เปลี่ยนเป็น "ยืนยันแล้ว": ถามแอดมินว่าจะส่งอีเมล/SMS ยืนยันให้ผู้สมัครหรือไม่ (ส่งเมื่อกดตกลงเท่านั้น)
-                var isConfirmLink = decodeURIComponent(url.split('/').pop()) === 'ยืนยันแล้ว';
-                var alreadyConfirmed = $.trim($tr.find('.state-display').text()) === 'ยืนยันแล้ว';
-                if (isConfirmLink && !alreadyConfirmed &&
-                    confirm('ต้องการส่งอีเมลและ SMS ยืนยันการสมัครให้ผู้สมัครด้วยหรือไม่?\n\nตกลง = เปลี่ยนสถานะและส่งอีเมล/SMS\nยกเลิก = เปลี่ยนสถานะอย่างเดียว (ไม่ส่ง)')) {
-                    url += (url.indexOf('?') === -1 ? '?' : '&') + 'notify=1';
+                // เปลี่ยนเป็น "ยืนยันแล้ว" / "ยกเลิกสมัคร": ถามแอดมินว่าจะส่งอีเมล/SMS แจ้งผู้สมัครด้วยหรือไม่ (ส่งเมื่อเลือกส่งเท่านั้น)
+                var targetStatus = decodeURIComponent(url.split('/').pop());
+                var currentState = $.trim($tr.find('.state-display').text());
+                var askKind = null;
+                if (targetStatus === 'ยืนยันแล้ว' && currentState !== 'ยืนยันแล้ว') {
+                    askKind = 'confirm';
+                } else if (targetStatus === 'ยกเลิกการสมัคร' && currentState !== 'ยกเลิกสมัคร') {
+                    askKind = 'cancel';
+                }
+                if (!askKind) {
+                    updateStatus(url, $tr);
+                    return;
                 }
 
+                askNotify(askKind).then(function(choice) {
+                    if (choice === 'notify') {
+                        updateStatus(url + (url.indexOf('?') === -1 ? '?' : '&') + 'notify=1', $tr);
+                    } else if (choice === 'silent') {
+                        updateStatus(url, $tr);
+                    }
+                    // choice === 'cancel': ไม่เปลี่ยนสถานะ
+                });
+            });
+
+            // ถามว่าจะส่งอีเมล/SMS แจ้งผู้สมัครด้วยไหม → 'notify' | 'silent' | 'cancel'
+            // kind: 'confirm' = ยืนยันการสมัคร, 'cancel' = แจ้งยกเลิก
+            function askNotify(kind) {
+                var isCancel = kind === 'cancel';
+                var statusLabel = isCancel ? 'ยกเลิกสมัคร' : 'ยืนยันแล้ว';
+                var questionText = isCancel
+                    ? 'ต้องการส่งอีเมลและ SMS แจ้งการยกเลิกให้ผู้สมัครทันทีด้วยหรือไม่?'
+                    : 'ต้องการส่งอีเมลและ SMS ยืนยันการสมัครให้ผู้สมัครด้วยหรือไม่?';
+                if (typeof Swal === 'undefined') {
+                    var notify = confirm(questionText + '\n\nตกลง = เปลี่ยนสถานะและส่งอีเมล/SMS\nยกเลิก = เปลี่ยนสถานะอย่างเดียว (ไม่ส่ง)');
+                    return Promise.resolve(notify ? 'notify' : 'silent');
+                }
+                return Swal.fire({
+                    title: 'เปลี่ยนสถานะเป็น "' + statusLabel + '"',
+                    text: questionText,
+                    icon: 'question',
+                    showDenyButton: true,
+                    showCancelButton: true,
+                    confirmButtonText: 'เปลี่ยนสถานะ + ส่งอีเมล/SMS',
+                    denyButtonText: 'เปลี่ยนสถานะอย่างเดียว',
+                    cancelButtonText: 'ยกเลิก',
+                    confirmButtonColor: '#c9a750',
+                    denyButtonColor: '#6c757d',
+                    cancelButtonColor: '#adb5bd'
+                }).then(function(result) {
+                    if (result.isConfirmed) {
+                        return 'notify';
+                    }
+                    return result.isDenied ? 'silent' : 'cancel';
+                });
+            }
+
+            function updateStatus(url, $tr) {
                 $.ajax({
                     url: url,
                     method: 'GET',
@@ -1057,8 +1312,9 @@
                         if (res.success) {
                             $tr.find('.state-display').text(res.state);
                             if (res.notified) {
-                                alert('ส่งอีเมลยืนยัน: ' + (res.notified.email ? 'สำเร็จ' : 'ไม่สำเร็จ/ไม่มีอีเมล') +
-                                    '\nส่ง SMS ยืนยัน: ' + (res.notified.sms ? 'สำเร็จ' : 'ไม่สำเร็จ/ไม่มีเบอร์มือถือไทย'));
+                                var noticeLabel = res.cancelled ? 'แจ้งยกเลิก' : 'ยืนยัน';
+                                swalAlert('ส่งอีเมล' + noticeLabel + ': ' + (res.notified.email ? 'สำเร็จ' : 'ไม่สำเร็จ/ไม่มีอีเมล') +
+                                    '\nส่ง SMS ' + noticeLabel + ': ' + (res.notified.sms ? 'สำเร็จ' : 'ไม่สำเร็จ/ไม่มีเบอร์มือถือไทย'), 'info');
                             }
                             $tr.find('.updated-by-display').text(res.updated_by ===
                                 'Anonymous' ? 'NA' : res.updated_by);
@@ -1085,7 +1341,7 @@
                                 table.row($tr).remove().draw(false);
                             }
                         } else {
-                            alert('ผิดพลาด: ' + (res.message || 'ไม่ทราบสาเหตุ'));
+                            swalAlert('ผิดพลาด: ' + (res.message || 'ไม่ทราบสาเหตุ'), 'error');
                         }
                     },
                     error: function(xhr) {
@@ -1093,10 +1349,10 @@
                         if (xhr.responseJSON && xhr.responseJSON.message) {
                             msg += ': ' + xhr.responseJSON.message;
                         }
-                        alert(msg);
+                        swalAlert(msg, 'error');
                     }
                 });
-            });
+            }
 
         });
     </script>

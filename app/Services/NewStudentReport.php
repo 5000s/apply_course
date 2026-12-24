@@ -77,7 +77,7 @@ class NewStudentReport
 
         $rows = $courses->map(function (Course $course) use ($applies, $latest) {
             $students = $applies->where('course_id', $course->id)
-                ->map(fn(Apply $apply) => $this->studentRow($apply, $latest->get($apply->member_id)))
+                ->map(fn(Apply $apply) => $this->studentRow($apply, $latest->get($apply->member_id), $course))
                 ->values()
                 ->all();
 
@@ -87,6 +87,7 @@ class NewStudentReport
                 'location' => $course->location,
                 'date_start' => optional($course->date_start)->toDateString(),
                 'students' => $students,
+                'has_van' => $course->hasVan(),
                 'van' => count(array_filter($students, fn($s) => $s['van'])),
             ];
         })->filter(fn($c) => $c['students'])->values()->all();
@@ -134,7 +135,7 @@ class NewStudentReport
 
     public static function travelLabel(?string $van): string
     {
-        return in_array(strtolower(trim((string) $van)), ['yes', '1'], true) ? 'รถตู้' : 'เดินทางเอง';
+        return Apply::wantsVan($van) ? 'รถตู้' : 'เดินทางเอง';
     }
 
     /** @return Collection<int, Course> keyed by course id, เรียงตามวันเริ่ม */
@@ -196,9 +197,10 @@ class NewStudentReport
             ->keyBy('member_id');
     }
 
-    private function studentRow(Apply $apply, ?object $latest): array
+    private function studentRow(Apply $apply, ?object $latest, Course $course): array
     {
         $member = $apply->member;
+        $van = $course->vanChoice($apply->van);
 
         return [
             'apply_id' => $apply->id,
@@ -209,8 +211,8 @@ class NewStudentReport
                 'location' => $latest->location,
                 'date_start' => $latest->date_start ? Carbon::parse($latest->date_start)->toDateString() : null,
             ] : null,
-            'travel' => self::travelLabel($apply->van),
-            'van' => self::travelLabel($apply->van) === 'รถตู้',
+            'travel' => self::travelLabel($van),
+            'van' => Apply::wantsVan($van),
         ];
     }
 }

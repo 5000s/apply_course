@@ -95,7 +95,7 @@
                                                     <form
                                                         action="{{ route('calendar.delete-image', ['location_id' => $location_id]) }}"
                                                         method="POST" class="d-inline"
-                                                        onsubmit="return confirm('Are you sure you want to delete this image?');">
+                                                        data-confirm="ยืนยันลบรูปนี้?" data-confirm-danger>
                                                         @csrf
                                                         <input type="hidden" name="filename" value="{{ $f['filename'] }}">
                                                         <button type="submit" class="btn btn-danger btn-sm" title="Delete">
