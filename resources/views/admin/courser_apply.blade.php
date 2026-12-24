@@ -18,13 +18,14 @@
             text-align: center
         }
 
-        /* ตารางรายชื่อผู้สมัคร: แถวเตี้ย คอลัมน์กว้างเท่าเนื้อหา ที่ว่างที่เหลือให้คอลัมน์ "เพิ่มเติม" (.col-grow) */
+        /* ตารางรายชื่อผู้สมัคร: แถวเตี้ย คอลัมน์กว้างตามเนื้อหา ข้อความยาวตัดบรรทัดภายในความกว้างสูงสุดของแต่ละคอลัมน์ */
         #myTable {
             --cell-pad-y: 4px;
             --cell-pad-x: 6px;
             --wrap-max: 11rem;
             --contact-max: 12rem;
             --remark-min: 9rem;
+            --remark-max: 13rem;
             --history-max: 15rem;
             --history-line: 16px;
             --history-visible-lines: 2; /* เมื่อย่อ: 2 บรรทัด + ปุ่ม "อีก N" = สูงเท่า 3 บรรทัด */
@@ -40,15 +41,12 @@
             white-space: nowrap;
         }
 
+        /* ไม่กำหนดความกว้างคอลัมน์: ที่ว่างที่เหลือบนจอกว้างกระจายให้ทุกคอลัมน์ตามสัดส่วน
+           ไม่กองอยู่ที่คอลัมน์ใดคอลัมน์หนึ่ง */
         #myTable thead td {
-            width: 1%;
             padding-right: 16px; /* ที่ว่างสำหรับลูกศรเรียงลำดับ */
             font-size: 12px;
             font-weight: 600;
-        }
-
-        #myTable thead td.col-grow {
-            width: auto;
         }
 
         /* ข้อความยาว: ตัดบรรทัดภายในความกว้างสูงสุด ไม่ดันคอลัมน์ให้กว้าง */
@@ -75,6 +73,7 @@
 
         #myTable .remark-col .remark-display {
             min-width: var(--remark-min);
+            max-width: var(--remark-max);
             white-space: normal;
             overflow-wrap: break-word;
         }
@@ -154,6 +153,7 @@
                 --wrap-max: 7.5rem;
                 --contact-max: 9rem;
                 --remark-min: 6rem;
+                --remark-max: 9rem;
                 --history-max: 10.5rem;
                 font-size: 12px;
             }
@@ -330,7 +330,7 @@
                         <td class="text-center ">ติดต่อ</td>
                         <td class="text-center eprint">ห่างคอร์ส<br>(เดือน)</td>
                         <td class="text-center eprint">คอร์สล่าสุด</td>
-                        <td class="text-center remark-col col-grow">เพิ่มเติม</td>
+                        <td class="text-center remark-col">เพิ่มเติม</td>
                         <td class="text-center eprint" style="display: none;">เพิ่มเติม</td>
                         <td class="text-center ">สถานะ</td>
                         <td class="text-center eprint" style="display: none;">สถานะ</td>
