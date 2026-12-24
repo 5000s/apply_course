@@ -570,10 +570,8 @@ class CourseApplyController extends Controller
 
 
         $need_more_info = false;
-        if (
-            Str::contains($courseCat->show_name ?? '', 'วิปัสสนา') &&
-            Str::contains($vm['place_name'] ?? '', 'แก่งคอย')
-        ) {
+        // ทุกคอร์สที่แก่งคอย: ไปหน้าแบบฟอร์มเต็มเพื่อเลือกวิธีการเดินทาง (เดินทางเอง / รถตู้)
+        if (Str::contains($vm['place_name'] ?? '', 'แก่งคอย')) {
             $need_more_info = true;
         }
 
@@ -829,17 +827,17 @@ class CourseApplyController extends Controller
         }
 
 
-        if ($full_form && !$no_update) {
+        if ($full_form) {
 
 
             $lang = $request->input('lang');
 
-            $member = Member::find($member_id);
-            $member->gender = trim($request->input('gender')) != "" ? $request->input('gender') : $member->gender;
-            $member->buddhism = trim($request->input('buddhism')) != "" ? $request->input('buddhism') : $member->buddhism;
-            $member->name = trim($request->input('name')) != "" ? $request->input('name') : $member->name;
-            $member->surname = trim($request->input('surname')) != "" ? $request->input('surname') : $member->surname;
-            $member->birthdate = trim($request->input('birthdate')) != "" ? $request->input('birthdate') : $member->birthdate;
+            $member = Member::findOrFail($member_id);
+
+            // no_update (การ์ดวิธีการเดินทาง แก่งคอย): สมาชิกเดิมบันทึกเฉพาะข้อมูลติดต่อที่แก้ไขได้บนหน้า
+            // เพราะช่องอื่นถูกซ่อนและอาจเป็นค่าเริ่มต้น — ผู้สมัครใหม่ (is_temp) ต้องบันทึกทั้งหมดเสมอ
+            $saveProfile = !$no_update || $member->is_temp;
+
             $member->email = trim($request->input('email')) != "" ? $request->input('email') : $member->email;
 
             // เบอร์โทร: ถ้ากรอกเบอร์ใหม่ไม่ตรงกับเบอร์เดิม ให้เก็บทั้งสองเบอร์ คั่นด้วย , (เบอร์เดิม , เบอร์ใหม่)
@@ -877,20 +875,29 @@ class CourseApplyController extends Controller
                     $member->phone = $oldPhone . ' , ' . $newPhone;
                 }
             }
-            $member->phone_new = trim($request->input('phone_2')) != "" ? $request->input('phone_2') : $member->phone_new;
-            $member->line = trim($request->input('line')) != "" ? $request->input('line') : $member->line;
-            $member->nationality = trim($request->input('nationality')) != "" ? $request->input('nationality') : $member->nationality;
-            $member->province = trim($request->input('province')) != "" ? $request->input('province') : $member->province;
-            $member->country = trim($request->input('country')) != "" ? $request->input('country') : $member->country;
-            $member->medical_condition = trim($request->input('disease')) != "" ? $request->input('disease') : $member->medical_condition;
-            $member->degree = trim($request->input('degree')) != "" ? $request->input('degree') : $member->degree;
-            $member->organization = trim($request->input('organization')) != "" ? $request->input('organization') : $member->organization;
-            $member->career = trim($request->input('career')) != "" ? $request->input('career') : $member->career;
-            $member->expertise = trim($request->input('expertise')) != "" ? $request->input('expertise') : $member->expertise;
-            $member->name_emergency = trim($request->input('name_emergency')) != "" ? $request->input('name_emergency') : $member->name_emergency;
-            $member->surname_emergency = trim($request->input('surname_emergency')) != "" ? $request->input('surname_emergency') : $member->surname_emergency;
-            $member->phone_emergency = trim($request->input('phone_emergency')) != "" ? $request->input('phone_emergency') : $member->phone_emergency;
-            $member->relation_emergency = trim($request->input('relation_emergency')) != "" ? $request->input('relation_emergency') : $member->relation_emergency;
+
+            if ($saveProfile) {
+                $member->gender = trim($request->input('gender')) != "" ? $request->input('gender') : $member->gender;
+                $member->buddhism = trim($request->input('buddhism')) != "" ? $request->input('buddhism') : $member->buddhism;
+                $member->name = trim($request->input('name')) != "" ? $request->input('name') : $member->name;
+                $member->surname = trim($request->input('surname')) != "" ? $request->input('surname') : $member->surname;
+                $member->birthdate = trim($request->input('birthdate')) != "" ? $request->input('birthdate') : $member->birthdate;
+                $member->phone_new = trim($request->input('phone_2')) != "" ? $request->input('phone_2') : $member->phone_new;
+                $member->line = trim($request->input('line')) != "" ? $request->input('line') : $member->line;
+                $member->nationality = trim($request->input('nationality')) != "" ? $request->input('nationality') : $member->nationality;
+                $member->province = trim($request->input('province')) != "" ? $request->input('province') : $member->province;
+                $member->country = trim($request->input('country')) != "" ? $request->input('country') : $member->country;
+                $member->medical_condition = trim($request->input('disease')) != "" ? $request->input('disease') : $member->medical_condition;
+                $member->degree = trim($request->input('degree')) != "" ? $request->input('degree') : $member->degree;
+                $member->organization = trim($request->input('organization')) != "" ? $request->input('organization') : $member->organization;
+                $member->career = trim($request->input('career')) != "" ? $request->input('career') : $member->career;
+                $member->expertise = trim($request->input('expertise')) != "" ? $request->input('expertise') : $member->expertise;
+                $member->name_emergency = trim($request->input('name_emergency')) != "" ? $request->input('name_emergency') : $member->name_emergency;
+                $member->surname_emergency = trim($request->input('surname_emergency')) != "" ? $request->input('surname_emergency') : $member->surname_emergency;
+                $member->phone_emergency = trim($request->input('phone_emergency')) != "" ? $request->input('phone_emergency') : $member->phone_emergency;
+                $member->relation_emergency = trim($request->input('relation_emergency')) != "" ? $request->input('relation_emergency') : $member->relation_emergency;
+            }
+
             $member->is_temp = false;
             $member->save();
         }
