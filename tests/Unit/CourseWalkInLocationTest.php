@@ -7,7 +7,7 @@ use Carbon\Carbon;
 use Tests\TestCase;
 
 /**
- * หาดใหญ่/ภูเก็ต: หลังตัดรอบ 7 วันยังเปิดรับสมัครต่อได้ถ้ายังไม่เต็ม (ส่วนเต็มหรือไม่ ตัดสินใน CourseAutoConfirmService)
+ * หาดใหญ่/ภูเก็ต: หลังตัดรอบ 7 วันยังเปิดรับสมัครต่อได้ถ้ายังไม่เต็มตอนตัดรอบ แล้วเปิดต่อจนจบวันแรก ไม่ปิดเองเมื่อเต็ม (แอดมินปิดเอง)
  * อ่อนนุช (กรุงเทพ) และสระบุรีปิดที่ตัดรอบเหมือนเดิม
  */
 class CourseWalkInLocationTest extends TestCase
@@ -54,5 +54,24 @@ class CourseWalkInLocationTest extends TestCase
         $this->assertSame('ตัดรอบ 7 วัน: เปิดรับสมัครต่อ (ยังไม่เต็ม) 03/12/2026 15:30', $note);
         $this->assertStringStartsWith(Course::NOTE_CUTOFF_KEPT_OPEN, $note);
         $this->assertLessThanOrEqual(Course::NOTE_MAX_LENGTH, mb_strlen($note));
+    }
+
+    public function test_service_keeps_walk_in_courses_open_until_first_day_over_even_when_admin_has_not_closed(): void
+    {
+        $service = app(\App\Services\CourseAutoConfirmService::class);
+        $at = fn(string $t) => Carbon::parse($t, 'Asia/Bangkok');
+
+        $phuket = $this->course(Course::LOCATION_PHUKET);
+        $this->assertFalse($service->isOnlineApplyClosed($phuket, $at('2026-12-06 10:00')));
+        $this->assertFalse($service->isOnlineApplyClosed($phuket, $at('2026-12-10 20:00')));
+        $this->assertTrue($service->isOnlineApplyClosed($phuket, $at('2026-12-11 00:30')));
+
+        // แอดมินปิดรับสมัคร = ปิดทันที
+        $phuket->state = 'ปิดรับสมัคร';
+        $this->assertTrue($service->isOnlineApplyClosed($phuket, $at('2026-12-06 10:00')));
+
+        // อ่อนนุช/สระบุรีปิดที่ตัดรอบเหมือนเดิม
+        $this->assertTrue($service->isOnlineApplyClosed($this->course(Course::LOCATION_ONNUT), $at('2026-12-06 10:00')));
+        $this->assertTrue($service->isOnlineApplyClosed($this->course(Course::LOCATION_SARABURI), $at('2026-12-06 10:00')));
     }
 }

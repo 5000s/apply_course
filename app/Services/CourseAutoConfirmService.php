@@ -142,23 +142,19 @@ class CourseAutoConfirmService
 
     /**
      * ปิดรับสมัครออนไลน์หรือยัง (หลังตัดรอบ 7 วัน)
-     * นอกจากกฎใน Course::isOnlineApplyClosed (แอดมินเปิดซ้ำ) หาดใหญ่/ภูเก็ตที่ยังเปิดรับสมัครอยู่และยังไม่เต็ม
-     * จะเปิดต่อจนจบวันแรกของคอร์ส
+     * นอกจากกฎใน Course::isOnlineApplyClosed (แอดมินเปิดซ้ำ) หาดใหญ่/ภูเก็ตที่ยังเป็น "เปิดรับสมัคร"
+     * เปิดต่อจนจบวันแรกของคอร์ส โดยไม่ปิดเองเมื่อเต็ม — แอดมินเป็นผู้ตัดสินใจปิด (เปลี่ยนสถานะเป็น "ปิดรับสมัคร")
+     * ส่วนการเช็กว่า "เต็ม" ทำเฉพาะตอนตัดรอบ 7 วัน (cutoffCourse) เพื่อตัดสินว่าจะเปิดต่อหรือไม่
      */
-    public function isOnlineApplyClosed(Course $course, ?string $gender = null, ?Carbon $now = null): bool
+    public function isOnlineApplyClosed(Course $course, ?Carbon $now = null): bool
     {
         if (!$course->isOnlineApplyClosed($now)) {
             return false;
         }
 
-        if ($course->isWalkInLocation()
+        return !($course->isWalkInLocation()
             && $course->state === Course::STATE_OPEN
-            && !$course->isFirstDayOver($now)
-            && !$this->isCourseFull($course, $gender)) {
-            return false;
-        }
-
-        return true;
+            && !$course->isFirstDayOver($now));
     }
 
     /**

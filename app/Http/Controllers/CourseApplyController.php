@@ -154,9 +154,7 @@ class CourseApplyController extends Controller
         $startCarbon    = $course->date_start ? Carbon::parse($course->date_start) : null;
         $hoursUntilStart = $startCarbon ? $now->diffInHours($startCarbon, false) : null; // ติดลบถ้าเลยแล้ว
 
-        // เพศผู้สมัคร (ถ้ารู้) ใช้ตัดสินว่าคอร์สหาดใหญ่/ภูเก็ตเต็มสำหรับเพศนั้นหรือยัง
-        $applicantGender = $request->filled('member_id') ? Member::find($request->input('member_id'))?->gender : null;
-        $closedOnline    = app(CourseAutoConfirmService::class)->isOnlineApplyClosed($course, $applicantGender, $now);
+        $closedOnline    = app(CourseAutoConfirmService::class)->isOnlineApplyClosed($course, $now);
         $keepsOpen       = $course->isPastApplyCutoff($now) && !$closedOnline;
 
         $isOpen = false;
@@ -165,7 +163,7 @@ class CourseApplyController extends Controller
         if (!$startCarbon) {
             $state = 'ยังไม่กำหนดวันเริ่ม';
         } elseif ($hoursUntilStart > 3 || $keepsOpen) {
-            // แอดมินเปิดค้างไว้ / หาดใหญ่-ภูเก็ตที่ยังไม่เต็ม → รับสมัคร (walk in) ได้จนจบวันแรกของคอร์ส
+            // แอดมินเปิดค้างไว้ / หาดใหญ่-ภูเก็ตที่ยังเปิดรับสมัครอยู่ → รับสมัคร (walk in) ได้จนจบวันแรกของคอร์ส
             $isOpen = true;
             $state  = 'เปิดรับสมัคร';
         } else {
@@ -494,7 +492,7 @@ class CourseApplyController extends Controller
         $startCarbon    = $course->date_start ? Carbon::parse($course->date_start) : null;
         $hoursUntilStart = $startCarbon ? $now->diffInHours($startCarbon, false) : null;
 
-        $closedOnline = app(CourseAutoConfirmService::class)->isOnlineApplyClosed($course, $gender, $now);
+        $closedOnline = app(CourseAutoConfirmService::class)->isOnlineApplyClosed($course, $now);
         $keepsOpen    = $course->isPastApplyCutoff($now) && !$closedOnline;
 
         $isOpen = false;
@@ -952,7 +950,7 @@ class CourseApplyController extends Controller
 
         // ตัดรอบ 7 วันก่อนเริ่มคอร์สแล้ว → ไม่รับใบสมัครออนไลน์ (กันกรณีเปิดฟอร์มค้างไว้ก่อนตัดรอบ)
         // เว้นแต่แอดมินเปิดรับสมัครอีกครั้งเอง
-        if (app(CourseAutoConfirmService::class)->isOnlineApplyClosed($course, $member->gender)) {
+        if (app(CourseAutoConfirmService::class)->isOnlineApplyClosed($course)) {
             return redirect()->route('apply.direct', ['course_id' => $course_id, 'lang' => $request->input('lang', 'th')]);
         }
 
