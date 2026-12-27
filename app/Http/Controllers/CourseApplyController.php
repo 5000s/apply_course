@@ -159,7 +159,8 @@ class CourseApplyController extends Controller
 
         if (!$startCarbon) {
             $state = 'ยังไม่กำหนดวันเริ่ม';
-        } elseif ($hoursUntilStart > 3) {
+        } elseif ($hoursUntilStart > 3 || $course->isReopenedAndStillOpen($now)) {
+            // แอดมินเปิดค้างไว้ → รับสมัคร (walk in) ได้จนจบวันแรกของคอร์ส
             $isOpen = true;
             $state  = 'เปิดรับสมัคร';
         } else {
@@ -493,7 +494,7 @@ class CourseApplyController extends Controller
 
         if (!$startCarbon) {
             $state = 'ยังไม่กำหนดวันเริ่ม';
-        } elseif ($hoursUntilStart >= 4) {
+        } elseif ($hoursUntilStart >= 4 || $course->isReopenedAndStillOpen($now)) {
             $isOpen = true;
             $state  = 'เปิดรับสมัคร';
         } elseif ($hoursUntilStart >= 1) {

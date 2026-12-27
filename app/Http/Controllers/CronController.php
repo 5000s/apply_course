@@ -78,10 +78,11 @@ class CronController extends Controller
 
     public function closeCourseAuto()
     {
-        $today = \Carbon\Carbon::now()->toDateString();
+        // ปิดเมื่อจบวันแรกของคอร์สแล้ว (วันเริ่มคอร์สผ่านไปแล้ว) เพื่อรองรับ walk in ในวันเริ่มคอร์ส
+        $today = \Carbon\Carbon::now(\App\Models\Course::NOTE_TIMEZONE)->toDateString();
 
         $affectedRows = \App\Models\Course::where('state', 'เปิดรับสมัคร')
-            ->whereDate('date_start', '<=', $today)
+            ->whereDate('date_start', '<', $today)
             ->update([
                 'state' => 'ปิดรับสมัคร',
                 'note' => \App\Models\Course::autoCloseNote(\App\Models\Course::NOTE_COURSE_DAY),
