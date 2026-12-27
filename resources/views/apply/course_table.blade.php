@@ -176,9 +176,13 @@
                             $nowDate = now()->startOfDay();
                             $daysToStart = $nowDate->diffInDays($course->date_start, false);
                             // แอดมินเปิดรับสมัครอีกครั้งเองหลังตัดรอบ → ให้สมัครได้จนจบวันแรกของคอร์ส (walk in)
-                            $isClose = $daysToStart <= 0 && !$course->isReopenedAndStillOpen();
+                            // หาดใหญ่/ภูเก็ตที่ยังไม่เต็มก็เปิดต่อจนจบวันแรกของคอร์สเช่นกัน
+                            $keepsOpen = $course->isReopenedAndStillOpen()
+                                || ($course->isWalkInLocation() && $course->state === 'เปิดรับสมัคร'
+                                    && !app(\App\Services\CourseAutoConfirmService::class)->isOnlineApplyClosed($course));
+                            $isClose = $daysToStart <= 0 && !$keepsOpen;
                             $isEarlyClose = $course->date_start->gt(now()) && $daysToStart <= $closeBefore
-                                && !$course->isAdminReopened();
+                                && !$course->isAdminReopened() && !$keepsOpen;
                             $canRegister = $course->state === 'เปิดรับสมัคร' && !$isEarlyClose;
 
                             // dd(

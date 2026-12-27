@@ -118,6 +118,50 @@ class CourseAutoConfirmService
     }
 
     /**
+     * คอร์สเต็มแล้วสำหรับผู้สมัครเพศนี้หรือไม่ (นับเฉพาะที่ยืนยันแล้ว)
+     * - คอร์ส 1 วัน: ยอดรวมถึง max_limit
+     * - คอร์สมากกว่า 1 วัน: แยกตามเพศผู้สมัคร เพราะมีข้อจำกัดเรื่องที่พัก
+     *   (ไม่รู้เพศ เช่น หน้ารายการคอร์ส = เต็มเมื่อทั้งชายและหญิงเต็ม)
+     * จำนวนรับเป็น 0 = เจ้าหน้าที่จัดการเอง ไม่ถือว่าเต็ม
+     */
+    public function isCourseFull(Course $course, ?string $gender = null, ?array $counts = null): bool
+    {
+        $limits = $this->courseLimit($course->category_id, $course->location_id);
+        $counts = $counts ?? $this->confirmedCounts($course->id);
+
+        if ($course->isOneDay()) {
+            return (int) $limits['max_limit'] > 0 && (int) $counts['total'] >= (int) $limits['max_limit'];
+        }
+
+        if (CourseSeatPolicy::genderKey($gender) !== null) {
+            return CourseSeatPolicy::isFull($limits, $counts, $gender);
+        }
+
+        return CourseSeatPolicy::isFull($limits, $counts, 'ชาย') && CourseSeatPolicy::isFull($limits, $counts, 'หญิง');
+    }
+
+    /**
+     * ปิดรับสมัครออนไลน์หรือยัง (หลังตัดรอบ 7 วัน)
+     * นอกจากกฎใน Course::isOnlineApplyClosed (แอดมินเปิดซ้ำ) หาดใหญ่/ภูเก็ตที่ยังเปิดรับสมัครอยู่และยังไม่เต็ม
+     * จะเปิดต่อจนจบวันแรกของคอร์ส
+     */
+    public function isOnlineApplyClosed(Course $course, ?string $gender = null, ?Carbon $now = null): bool
+    {
+        if (!$course->isOnlineApplyClosed($now)) {
+            return false;
+        }
+
+        if ($course->isWalkInLocation()
+            && $course->state === Course::STATE_OPEN
+            && !$course->isFirstDayOver($now)
+            && !$this->isCourseFull($course, $gender)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * ตอนกดสมัคร: ยืนยันอัตโนมัติได้หรือไม่ (ใบสมัครใหม่ยังเป็น "ยื่นใบสมัคร" จึงไม่ถูกนับในที่นั่ง)
      * ปกติหลังตัดรอบหน้าเว็บจะปิดรับสมัครแล้ว ถ้ายังมีใบสมัครเข้ามาให้ใช้เกณฑ์ 100%
      */
@@ -183,6 +227,10 @@ class CourseAutoConfirmService
             ->where(fn($q) => $q->where('state', '!=', self::COURSE_OPEN)
                 ->orWhereNull('note')
                 ->orWhere('note', 'not like', Course::NOTE_REOPENED_PREFIX . '%'))
+            // หาดใหญ่/ภูเก็ตที่ตัดรอบแล้วและเปิดต่อ (ยังไม่เต็ม) → ไม่ประมวลผลซ้ำทุกวัน
+            ->where(fn($q) => $q->where('state', '!=', self::COURSE_OPEN)
+                ->orWhereNull('note')
+                ->orWhere('note', 'not like', Course::NOTE_CUTOFF_KEPT_OPEN . '%'))
             ->where(function ($q) use ($startDate, $tomorrow) {
                 $q->whereDate('date_start', $startDate)
                     ->orWhere(fn($late) => $late->where('state', self::COURSE_OPEN)
@@ -224,7 +272,10 @@ class CourseAutoConfirmService
             'notify_failed' => [], // สถานะเปลี่ยนแล้วแต่แจ้งผู้สมัครไม่สำเร็จ → เจ้าหน้าที่ต้องติดต่อเอง
         ];
 
-        if ($course->state === self::COURSE_OPEN) {
+        // หาดใหญ่/ภูเก็ต: ยืนยัน/ยกเลิกใบสมัครตามปกติก่อน แล้วค่อยปิดเมื่อเต็ม (ปิดทีหลังด้านล่าง)
+        $keepOpenIfNotFull = $course->state === self::COURSE_OPEN && $course->isWalkInLocation();
+
+        if ($course->state === self::COURSE_OPEN && !$keepOpenIfNotFull) {
             $summary['closed'] = true;
             if (!$dryRun) {
                 $course->state = self::COURSE_CLOSED;
@@ -277,6 +328,23 @@ class CourseAutoConfirmService
         }
 
         $summary['confirmed_after'] = $counts;
+
+        if ($keepOpenIfNotFull) {
+            if ($this->isCourseFull($course, null, $counts)) {
+                $summary['closed'] = true;
+                if (!$dryRun) {
+                    $course->state = self::COURSE_CLOSED;
+                    $course->note = Course::autoCloseNote(Course::NOTE_CUTOFF);
+                    $course->save();
+                }
+            } else {
+                $summary['kept_open'] = true;
+                if (!$dryRun) {
+                    $course->note = Course::keptOpenNote();
+                    $course->save();
+                }
+            }
+        }
         [$summary['applicants'], $summary['applicant_counts']] = $this->applicantList($course, $summary, $dryRun);
 
         if ($summary['notify_failed']) {

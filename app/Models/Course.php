@@ -178,6 +178,21 @@ class Course extends Model
     const LOCATION_ONNUT    = 4; // อ่อนนุช (กรุงเทพ)
     const LOCATION_PHUKET   = 5; // ภูเก็ต
 
+    /**
+     * สถานที่ที่หลังตัดรอบ 7 วันยังเปิดรับสมัครต่อได้จนจบวันแรกของคอร์ส ถ้ายังไม่เต็ม (หาดใหญ่/ภูเก็ต)
+     * อ่อนนุช (กรุงเทพ) และสระบุรีปิดรับสมัครที่ตัดรอบเหมือนเดิม
+     */
+    public function isWalkInLocation(): bool
+    {
+        return in_array((int) $this->location_id, [self::LOCATION_HADYAI, self::LOCATION_PHUKET], true);
+    }
+
+    // คอร์ส 1 วัน = วันเริ่มและวันจบเป็นวันเดียวกัน
+    public function isOneDay(): bool
+    {
+        return $this->date_start && $this->date_end && $this->date_start->isSameDay($this->date_end);
+    }
+
     /** รถตู้ของมูลนิธิฯ (ออกจากอ่อนนุช) มีเฉพาะคอร์สที่สระบุรี */
     public function hasVan(): bool
     {
@@ -282,6 +297,8 @@ class Course extends Model
     const NOTE_REOPENED_PREFIX = 'เปิดรับสมัครอีกครั้งโดยแอดมิน: ';
     const NOTE_CUTOFF = 'ตัดรอบ 7 วัน';
     const NOTE_COURSE_DAY = 'จบวันแรกของคอร์ส';
+    // หาดใหญ่/ภูเก็ต: ตัดรอบ 7 วันแล้วยังไม่เต็ม → เปิดรับสมัครต่อจนจบวันแรกของคอร์ส (ใช้กันตัดรอบซ้ำทุกวัน)
+    const NOTE_CUTOFF_KEPT_OPEN = 'ตัดรอบ 7 วัน: เปิดรับสมัครต่อ (ยังไม่เต็ม) ';
     const NOTE_TIME_FORMAT = 'd/m/Y H:i';
     const NOTE_TIMEZONE = 'Asia/Bangkok'; // แอปรันเป็น UTC แต่เวลาใน note ให้คนไทยอ่าน
 
@@ -357,6 +374,11 @@ class Course extends Model
     }
 
     // ข้อความ note ตอนระบบปิดรับสมัครเอง (ตัดรอบ 7 วัน / ถึงวันเริ่มคอร์ส)
+    public static function keptOpenNote(?Carbon $now = null): string
+    {
+        return self::fitNote(self::NOTE_CUTOFF_KEPT_OPEN . self::noteTime($now ?? now()));
+    }
+
     public static function autoCloseNote(string $reason, ?Carbon $now = null): string
     {
         return self::fitNote("ปิดรับสมัครอัตโนมัติ ({$reason}) " . self::noteTime($now ?? now()));
