@@ -178,6 +178,21 @@ class Course extends Model
     const LOCATION_ONNUT    = 4; // อ่อนนุช (กรุงเทพ)
     const LOCATION_PHUKET   = 5; // ภูเก็ต
 
+    /**
+     * สถานที่ที่หลังตัดรอบ 7 วันยังเปิดรับสมัครต่อได้จนจบวันแรกของคอร์ส ถ้ายังไม่เต็ม (หาดใหญ่/ภูเก็ต)
+     * อ่อนนุช (กรุงเทพ) และสระบุรีปิดรับสมัครที่ตัดรอบเหมือนเดิม
+     */
+    public function isWalkInLocation(): bool
+    {
+        return in_array((int) $this->location_id, [self::LOCATION_HADYAI, self::LOCATION_PHUKET], true);
+    }
+
+    // คอร์ส 1 วัน = วันเริ่มและวันจบเป็นวันเดียวกัน
+    public function isOneDay(): bool
+    {
+        return $this->date_start && $this->date_end && $this->date_start->isSameDay($this->date_end);
+    }
+
     /** รถตู้ของมูลนิธิฯ (ออกจากอ่อนนุช) มีเฉพาะคอร์สที่สระบุรี */
     public function hasVan(): bool
     {
@@ -281,12 +296,34 @@ class Course extends Model
     const NOTE_MAX_LENGTH = 255;
     const NOTE_REOPENED_PREFIX = 'เปิดรับสมัครอีกครั้งโดยแอดมิน: ';
     const NOTE_CUTOFF = 'ตัดรอบ 7 วัน';
-    const NOTE_COURSE_DAY = 'ถึงวันเริ่มคอร์ส';
+    const NOTE_COURSE_DAY = 'จบวันแรกของคอร์ส';
+    // หาดใหญ่/ภูเก็ต: ตัดรอบ 7 วันแล้วยังไม่เต็ม → เปิดรับสมัครต่อจนจบวันแรกของคอร์ส (ใช้กันตัดรอบซ้ำทุกวัน)
+    const NOTE_CUTOFF_KEPT_OPEN = 'ตัดรอบ 7 วัน: เปิดรับสมัครต่อ (ยังไม่เต็ม) ';
     const NOTE_TIME_FORMAT = 'd/m/Y H:i';
     const NOTE_TIMEZONE = 'Asia/Bangkok'; // แอปรันเป็น UTC แต่เวลาใน note ให้คนไทยอ่าน
 
     /**
-     * แอดมินเปิดรับสมัครเองหลังวันตัดรอบ → ระบบไม่ปิดซ้ำจนถึงวันเริ่มคอร์ส
+     * สิ้นสุดวันแรกของคอร์ส (23:59:59 ตามเวลาไทยของวันเริ่มคอร์ส)
+     * คอร์สที่แอดมินเปิดรับสมัครอีกครั้งหลังตัดรอบ เปิดค้างไว้ถึงเวลานี้ เพื่อรองรับผู้สมัคร walk in
+     * (คอร์ส 1 วัน = ปิดหลังจบคอร์ส)
+     */
+    public function firstDayEnd(): ?Carbon
+    {
+        return $this->date_start
+            ? Carbon::parse($this->date_start->toDateString(), self::NOTE_TIMEZONE)->endOfDay()
+            : null;
+    }
+
+    // จบวันแรกของคอร์สแล้ว = คอร์สที่แอดมินเปิดค้างไว้ถึงเวลาปิดรับสมัคร
+    public function isFirstDayOver(?Carbon $now = null): bool
+    {
+        $end = $this->firstDayEnd();
+
+        return $end !== null && ($now ?? now())->gt($end);
+    }
+
+    /**
+     * แอดมินเปิดรับสมัครเองหลังวันตัดรอบ → ระบบไม่ปิดซ้ำจนจบวันแรกของคอร์ส
      * (ดูจาก note ที่ระบบเขียนตอนแอดมินบันทึก และสถานะต้องยังเป็น "เปิดรับสมัคร")
      */
     public function isAdminReopened(): bool
@@ -295,10 +332,20 @@ class Course extends Model
             && str_starts_with((string) $this->note, self::NOTE_REOPENED_PREFIX);
     }
 
-    // ปิดรับสมัครออนไลน์เพราะถึงวันตัดรอบ เว้นแต่แอดมินเปิดเองอีกครั้ง
+    // แอดมินเปิดค้างไว้ และยังอยู่ในช่วงถึงจบวันแรกของคอร์ส (รวมวันเริ่มคอร์สเอง)
+    public function isReopenedAndStillOpen(?Carbon $now = null): bool
+    {
+        return $this->isAdminReopened() && !$this->isFirstDayOver($now);
+    }
+
+    // ปิดรับสมัครออนไลน์เพราะถึงวันตัดรอบ เว้นแต่แอดมินเปิดเองอีกครั้ง (เปิดค้างถึงจบวันแรกของคอร์ส)
     public function isOnlineApplyClosed(?Carbon $now = null): bool
     {
-        return $this->isPastApplyCutoff($now) && !$this->isAdminReopened();
+        if (!$this->isPastApplyCutoff($now)) {
+            return false;
+        }
+
+        return !$this->isReopenedAndStillOpen($now);
     }
 
     /**
@@ -327,6 +374,11 @@ class Course extends Model
     }
 
     // ข้อความ note ตอนระบบปิดรับสมัครเอง (ตัดรอบ 7 วัน / ถึงวันเริ่มคอร์ส)
+    public static function keptOpenNote(?Carbon $now = null): string
+    {
+        return self::fitNote(self::NOTE_CUTOFF_KEPT_OPEN . self::noteTime($now ?? now()));
+    }
+
     public static function autoCloseNote(string $reason, ?Carbon $now = null): string
     {
         return self::fitNote("ปิดรับสมัครอัตโนมัติ ({$reason}) " . self::noteTime($now ?? now()));

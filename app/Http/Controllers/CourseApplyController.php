@@ -154,12 +154,16 @@ class CourseApplyController extends Controller
         $startCarbon    = $course->date_start ? Carbon::parse($course->date_start) : null;
         $hoursUntilStart = $startCarbon ? $now->diffInHours($startCarbon, false) : null; // ติดลบถ้าเลยแล้ว
 
+        $closedOnline    = app(CourseAutoConfirmService::class)->isOnlineApplyClosed($course, $now);
+        $keepsOpen       = $course->isPastApplyCutoff($now) && !$closedOnline;
+
         $isOpen = false;
         $state  = 'ไม่ระบุ';
 
         if (!$startCarbon) {
             $state = 'ยังไม่กำหนดวันเริ่ม';
-        } elseif ($hoursUntilStart > 3) {
+        } elseif ($hoursUntilStart > 3 || $keepsOpen) {
+            // แอดมินเปิดค้างไว้ / หาดใหญ่-ภูเก็ตที่ยังเปิดรับสมัครอยู่ → รับสมัคร (walk in) ได้จนจบวันแรกของคอร์ส
             $isOpen = true;
             $state  = 'เปิดรับสมัคร';
         } else {
@@ -167,7 +171,7 @@ class CourseApplyController extends Controller
         }
 
         // ตัดรอบ 7 วันก่อนเริ่มคอร์ส → ปิดรับสมัครออนไลน์ (หน้าแสดงช่องทางติดต่อมูลนิธิฯ แทนฟอร์ม)
-        if ($isOpen && $course->isOnlineApplyClosed()) {
+        if ($isOpen && $closedOnline) {
             $isOpen = false;
             $state  = 'ใกล้เริ่มแล้ว';
         }
@@ -488,12 +492,15 @@ class CourseApplyController extends Controller
         $startCarbon    = $course->date_start ? Carbon::parse($course->date_start) : null;
         $hoursUntilStart = $startCarbon ? $now->diffInHours($startCarbon, false) : null;
 
+        $closedOnline = app(CourseAutoConfirmService::class)->isOnlineApplyClosed($course, $now);
+        $keepsOpen    = $course->isPastApplyCutoff($now) && !$closedOnline;
+
         $isOpen = false;
         $state  = 'ไม่ระบุ';
 
         if (!$startCarbon) {
             $state = 'ยังไม่กำหนดวันเริ่ม';
-        } elseif ($hoursUntilStart >= 4) {
+        } elseif ($hoursUntilStart >= 4 || $keepsOpen) {
             $isOpen = true;
             $state  = 'เปิดรับสมัคร';
         } elseif ($hoursUntilStart >= 1) {
@@ -503,7 +510,7 @@ class CourseApplyController extends Controller
         }
 
         // ตัดรอบ 7 วันก่อนเริ่มคอร์ส → กลับไปหน้าสมัคร ซึ่งจะแสดงว่าปิดรับสมัครออนไลน์แล้ว
-        if ($isOpen && $course->isOnlineApplyClosed()) {
+        if ($isOpen && $closedOnline) {
             $isOpen = false;
             $state  = 'ใกล้เริ่มแล้ว';
         }
@@ -943,7 +950,7 @@ class CourseApplyController extends Controller
 
         // ตัดรอบ 7 วันก่อนเริ่มคอร์สแล้ว → ไม่รับใบสมัครออนไลน์ (กันกรณีเปิดฟอร์มค้างไว้ก่อนตัดรอบ)
         // เว้นแต่แอดมินเปิดรับสมัครอีกครั้งเอง
-        if ($course->isOnlineApplyClosed()) {
+        if (app(CourseAutoConfirmService::class)->isOnlineApplyClosed($course)) {
             return redirect()->route('apply.direct', ['course_id' => $course_id, 'lang' => $request->input('lang', 'th')]);
         }
 
