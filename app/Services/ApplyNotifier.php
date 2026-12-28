@@ -6,6 +6,7 @@ use App\Models\Apply;
 use App\Models\Course;
 use App\Models\CourseCategory;
 use App\Models\Location;
+use App\Models\LineAccount;
 use App\Models\Member;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -293,12 +294,12 @@ class ApplyNotifier
     }
 
     // SMS เกี่ยวกับคอร์ส: แทนค่า :course :date :location :phone (+ ค่าเพิ่มเติมใน $extra) ในข้อความตามภาษา
+    // ข้อความเดียวกันส่งเข้า LINE ด้วยถ้าผู้สมัครผูกบัญชี LINE ไว้ (ผลของ LINE ไม่กระทบค่าที่คืน)
     private function sendCourseSms(Apply $apply, string $lang, string $template, array $extra = []): bool
     {
-        $phone = $this->sms->memberMobile($apply->member);
         $course = $apply->course;
 
-        if (!$phone || !$course) {
+        if (!$course) {
             return false;
         }
 
@@ -321,6 +322,31 @@ class ApplyNotifier
             ':phone' => SmsSender::CONTACT_PHONE,
         ], $extra));
 
-        return $this->sms->send($phone, $message);
+        $this->pushLine($apply, $message);
+
+        $phone = $this->sms->memberMobile($apply->member);
+
+        return $phone ? $this->sms->send($phone, $message) : false;
+    }
+
+    // ส่งข้อความเข้า LINE ของผู้สมัคร (ทุกบัญชีที่ผูกไว้) ไม่ throw; ปิดฟีเจอร์/ไม่ได้ผูก = ไม่ทำอะไร
+    private function pushLine(Apply $apply, string $message): bool
+    {
+        try {
+            $line = app(LineMessenger::class);
+            if (!$line->canPush() || !$apply->member_id) {
+                return false;
+            }
+
+            $sent = false;
+            foreach (LineAccount::where('member_id', $apply->member_id)->pluck('line_user_id') as $lineUserId) {
+                $sent = $line->push($lineUserId, $message) || $sent;
+            }
+
+            return $sent;
+        } catch (\Throwable $e) {
+            Log::warning("LINE notice failed for apply {$apply->id}: " . $e->getMessage());
+            return false;
+        }
     }
 }

@@ -34,6 +34,13 @@ return [
         'cc' => env('CUTOFF_REPORT_CC', 'rachata.wkw@gmail.com'),
     ],
 
+    // LINE: แจ้งเตือนผู้สมัครผ่าน LINE Official Account (ไม่ตั้งค่า = ปิดฟีเจอร์)
+    'line' => [
+        'channel_access_token' => env('LINE_CHANNEL_ACCESS_TOKEN'), // Messaging API (ส่งข้อความ)
+        'login_channel_id' => env('LINE_LOGIN_CHANNEL_ID'),         // LINE Login channel (ตรวจ ID token ตอนผูกบัญชี)
+        'liff_id' => env('LINE_LIFF_ID'),                           // LIFF app ที่ endpoint = {APP_URL}/line/link
+    ],
+
     'mailgun' => [
         'domain' => env('MAILGUN_DOMAIN'),
         'secret' => env('MAILGUN_SECRET'),
