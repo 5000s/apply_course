@@ -231,6 +231,17 @@
 
                 <div class="flex flex-col sm:flex-row gap-3 w-full xl:w-auto z-10 justify-center xl:justify-end">
 
+                    {{-- เปลี่ยน "ยืนยันแล้ว" → "ผ่านการอบรม" ทั้งคอร์ส --}}
+                    @if (auth()->check() && (auth()->user()->admin == 1 || auth()->user()->editor == 1))
+                        <button type="button" id="btn-bulk-pass"
+                            data-url="{{ route('admin.courseApplyBulkPass', ['course_id' => $course->id]) }}"
+                            data-count="{{ $confirmedCount ?? 0 }}"
+                            class="btn btn-success btn-outline hover:btn-active btn-md shadow-sm gap-2 font-bold px-6 rounded-xl flex-1 sm:flex-none">
+                            ✓ ผ่านการอบรม (ทุกคนที่ยืนยันแล้ว)
+                            <span class="badge badge-sm">{{ $confirmedCount ?? 0 }}</span>
+                        </button>
+                    @endif
+
                     {{-- Add Existing Member --}}
                     <button
                         class="btn btn-secondary btn-outline hover:btn-active btn-md shadow-sm gap-2 font-bold px-6 btn-open-existing-member rounded-xl flex-1 sm:flex-none">
@@ -1234,6 +1245,48 @@
                         }
                         swalAlert(msg, 'error');
                     }
+                });
+            });
+
+            // --- เปลี่ยน "ยืนยันแล้ว" → "ผ่านการอบรม" ทั้งคอร์ส (มีป๊อปอัปยืนยัน; สถานะอื่นไม่เปลี่ยน) ---
+            $('#btn-bulk-pass').on('click', function() {
+                var $b = $(this);
+                var count = parseInt($b.data('count'), 10) || 0;
+                if (count === 0) {
+                    swalAlert('ไม่มีผู้สมัครที่สถานะ "ยืนยันแล้ว" ในคอร์สนี้', 'info');
+                    return;
+                }
+                var text = 'ผู้สมัครที่สถานะ "ยืนยันแล้ว" จำนวน ' + count + ' คน จะถูกเปลี่ยนเป็น "ผ่านการอบรม"\n' +
+                    'สถานะอื่น (ยื่นใบสมัคร, ยุติกลางคัน, ยกเลิก ฯลฯ) จะไม่เปลี่ยน และระบบจะบันทึกชื่อผู้ดำเนินการ';
+                var ask = (typeof Swal === 'undefined')
+                    ? Promise.resolve(confirm(text))
+                    : Swal.fire({
+                        title: 'เปลี่ยนเป็น "ผ่านการอบรม" ทั้งคอร์ส?',
+                        text: text,
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'ยืนยัน เปลี่ยนสถานะ',
+                        cancelButtonText: 'ยกเลิก',
+                        confirmButtonColor: '#198754',
+                        cancelButtonColor: '#adb5bd'
+                    }).then(function(r) { return r.isConfirmed; });
+                ask.then(function(ok) {
+                    if (!ok) return;
+                    $b.prop('disabled', true);
+                    $.ajax({
+                        url: $b.data('url'),
+                        method: 'POST',
+                        data: { _token: $('meta[name="csrf-token"]').attr('content') },
+                        headers: { 'Accept': 'application/json' },
+                        success: function(res) {
+                            swalAlert('เปลี่ยนเป็น "ผ่านการอบรม" แล้ว ' + res.count + ' คน (โดย ' + res.updated_by + ')', 'success');
+                            setTimeout(function() { window.location.reload(); }, 1500);
+                        },
+                        error: function(xhr) {
+                            $b.prop('disabled', false);
+                            swalAlert('บันทึกไม่สำเร็จ: ' + ((xhr.responseJSON && xhr.responseJSON.message) || xhr.status), 'error');
+                        }
+                    });
                 });
             });
 
