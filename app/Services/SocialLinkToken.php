@@ -68,4 +68,55 @@ class SocialLinkToken
             'display_name' => (string) ($data['n'] ?? ''),
         ];
     }
+
+    /**
+     * โทเคนสมัครผู้ใช้ใหม่ (ศิษย์ใหม่ที่เข้าด้วย LINE): ยืนยันอีเมลแล้วจึงสร้างบัญชี + ผูก LINE
+     */
+    public function encodeSignup(string $provider, string $providerUserId, string $displayName, string $email, string $name, string $surname, ?Carbon $now = null): string
+    {
+        $now = $now ?? Carbon::now();
+
+        return $this->crypt()->encrypt([
+            'type' => 'signup',
+            'p' => $provider,
+            's' => $providerUserId,
+            'n' => $displayName,
+            'email' => strtolower(trim($email)),
+            'fn' => $name,
+            'ln' => $surname,
+            'exp' => $now->copy()->addMinutes(self::TTL_MINUTES)->timestamp,
+        ]);
+    }
+
+    /** @return array{provider: string, provider_user_id: string, display_name: string, email: string, name: string, surname: string}|null */
+    public function decodeSignup(?string $token, ?Carbon $now = null): ?array
+    {
+        if ($token === null || $token === '') {
+            return null;
+        }
+
+        try {
+            $data = $this->crypt()->decrypt($token);
+        } catch (DecryptException $e) {
+            return null;
+        }
+
+        if (!is_array($data) || ($data['type'] ?? '') !== 'signup' || !isset($data['p'], $data['s'], $data['email'], $data['fn'], $data['ln'], $data['exp'])
+            || $data['p'] === '' || $data['s'] === '' || $data['email'] === '') {
+            return null;
+        }
+
+        if (($now ?? Carbon::now())->timestamp > (int) $data['exp']) {
+            return null;
+        }
+
+        return [
+            'provider' => (string) $data['p'],
+            'provider_user_id' => (string) $data['s'],
+            'display_name' => (string) ($data['n'] ?? ''),
+            'email' => (string) $data['email'],
+            'name' => (string) $data['fn'],
+            'surname' => (string) $data['ln'],
+        ];
+    }
 }

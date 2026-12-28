@@ -10,6 +10,7 @@ use App\Services\SocialLinkToken;
 use App\Services\SocialLogin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -17,7 +18,10 @@ use Illuminate\Support\Str;
  * เข้าสู่ระบบด้วย Google / LINE โดยไม่ต้องจำรหัสผ่าน
  * - Google: อีเมลที่ Google ยืนยันแล้วต้องตรงกับ users.email
  * - LINE: ไม่ให้อีเมล ครั้งแรกต้องยืนยันผ่านลิงก์ทางอีเมลของบัญชีเดิม แล้วผูก LINE กับบัญชีนั้น ครั้งต่อไปกดปุ่มเดียว
- * - ไม่พบบัญชี: ไม่สร้างให้ ให้ติดต่อแอดมิน | แอดมิน/editor ใช้อีเมล+รหัสผ่านเท่านั้น
+ * - ไม่พบบัญชี: ถามว่าเป็นศิษย์ใหม่หรือศิษย์เก่า
+ *     ศิษย์ใหม่ → สร้างบัญชี (Google: อีเมลที่ยืนยันแล้ว / LINE: ยืนยันอีเมลผ่านลิงก์) แล้วไปหน้ากรอกข้อมูลส่วนตัว (member.create)
+ *     ศิษย์เก่า → Google: ติดต่อแอดมิน / LINE: ผูกกับบัญชีเดิมผ่านลิงก์ทางอีเมล
+ * - แอดมิน/editor ใช้อีเมล+รหัสผ่านเท่านั้น
  */
 class SocialAuthController extends Controller
 {
@@ -102,7 +106,7 @@ class SocialAuthController extends Controller
         if ($provider === 'google') {
             $user = $this->findUserByEmail((string) $identity['email']);
             if (!$user) {
-                return $this->fail($this->notFoundMessage());
+                return $this->startPending($request, $provider, $identity);
             }
             if (!$social->canLoginWithSocial($user)) {
                 return $this->fail($this->adminMessage());
@@ -118,15 +122,24 @@ class SocialAuthController extends Controller
             return $social->canLoginWithSocial($user) ? $this->loginAs($request, $user) : $this->fail($this->adminMessage());
         }
 
-        // ยังไม่เคยผูก → เก็บผลไว้ในเซสชันชั่วคราว แล้วให้กรอกอีเมลเพื่อรับลิงก์ยืนยัน
+        // ยังไม่เคยผูก → ถามว่าเป็นศิษย์ใหม่หรือศิษย์เก่า
+        return $this->startPending($request, $provider, $identity);
+    }
+
+    // เก็บผลจากผู้ให้บริการไว้ในเซสชันชั่วคราว แล้วไปหน้าถามว่าเป็นศิษย์ใหม่หรือศิษย์เก่า
+    private function startPending(Request $request, string $provider, array $identity)
+    {
         $request->session()->put(self::SESSION_PENDING, [
             'provider' => $provider,
             'id' => $identity['id'],
             'name' => $identity['name'],
+            'email' => $identity['email'],
+            'given_name' => $identity['given_name'] ?? '',
+            'family_name' => $identity['family_name'] ?? '',
             'exp' => now()->addMinutes(self::PENDING_MINUTES)->timestamp,
         ]);
 
-        return redirect()->route('auth.social.link.form');
+        return redirect()->route('auth.social.choose');
     }
 
     private function pending(Request $request): ?array
@@ -134,6 +147,207 @@ class SocialAuthController extends Controller
         $pending = $request->session()->get(self::SESSION_PENDING);
 
         return is_array($pending) && ($pending['exp'] ?? 0) >= now()->timestamp ? $pending : null;
+    }
+
+    private function timedOut()
+    {
+        return $this->fail($this->t('หมดเวลา กรุณาเข้าสู่ระบบอีกครั้ง', 'Timed out. Please sign in again.'));
+    }
+
+    // ถามว่าเป็นศิษย์ใหม่หรือศิษย์เก่า
+    public function choose(Request $request)
+    {
+        $pending = $this->pending($request);
+
+        return $pending ? view('auth.social_choose', ['provider' => $pending['provider'], 'name' => $pending['name']]) : $this->timedOut();
+    }
+
+    // ศิษย์เก่า: Google ที่อีเมลไม่ตรงกับบัญชีใด → ติดต่อแอดมิน | LINE → ผูกกับบัญชีเดิมผ่านอีเมล
+    public function existingStudent(Request $request)
+    {
+        $pending = $this->pending($request);
+        if (!$pending) {
+            return $this->timedOut();
+        }
+
+        if ($pending['provider'] === 'line') {
+            return redirect()->route('auth.social.link.form');
+        }
+
+        $request->session()->forget(self::SESSION_PENDING);
+
+        return $this->fail($this->notFoundMessage());
+    }
+
+    // ศิษย์ใหม่: กรอกชื่อ-นามสกุล (+ อีเมลสำหรับ LINE) เพื่อสร้างบัญชี แล้วไปหน้ากรอกข้อมูลส่วนตัว
+    public function newStudentForm(Request $request)
+    {
+        $pending = $this->pending($request);
+        if (!$pending) {
+            return $this->timedOut();
+        }
+
+        return view('auth.social_new', [
+            'provider' => $pending['provider'],
+            'email' => $pending['email'],
+            'givenName' => $pending['given_name'] ?? '',
+            'familyName' => $pending['family_name'] ?? '',
+        ]);
+    }
+
+    private function createStudent(string $name, string $surname, string $email): User
+    {
+        $user = new User();
+        $user->name = $name;
+        $user->surname = $surname;
+        $user->email = strtolower(trim($email));
+        $user->role = 'student';
+        $user->password = Hash::make(Str::random(40)); // ไม่ใช้รหัสผ่าน: ตั้งภายหลังได้ด้วย "ลืมรหัสผ่าน"
+        $user->email_verified_at = now(); // อีเมลผ่านการยืนยันแล้ว (Google ยืนยัน / LINE ยืนยันผ่านลิงก์) หน้า member.create ต้องการ verified
+        $user->save();
+
+        return $user;
+    }
+
+    private function bindSocial(User $user, string $provider, string $providerUserId, string $displayName): void
+    {
+        SocialAccount::firstOrCreate(
+            ['provider' => $provider, 'provider_user_id' => $providerUserId],
+            ['user_id' => $user->id, 'display_name' => $displayName]
+        );
+    }
+
+    // ศิษย์ใหม่ที่เข้าด้วย Google: อีเมลถูกยืนยันโดย Google แล้ว สร้างบัญชีได้ทันที
+    public function newStudentGoogle(Request $request)
+    {
+        $pending = $this->pending($request);
+        if (!$pending || $pending['provider'] !== 'google' || empty($pending['email'])) {
+            return $this->timedOut();
+        }
+
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'surname' => 'required|string|max:255',
+        ]);
+
+        $request->session()->forget(self::SESSION_PENDING);
+
+        // มีบัญชีอีเมลนี้อยู่แล้ว (สร้างระหว่างที่รอ) → ใช้บัญชีเดิม ไม่สร้างซ้ำ
+        $user = $this->findUserByEmail($pending['email']);
+        if ($user && !app(SocialLogin::class)->canLoginWithSocial($user)) {
+            return $this->fail($this->adminMessage());
+        }
+
+        $created = false;
+        if (!$user) {
+            $user = $this->createStudent($data['name'], $data['surname'], $pending['email']);
+            $created = true;
+        }
+        $this->bindSocial($user, 'google', $pending['id'], (string) $pending['name']);
+
+        return $this->loginThenProfile($request, $user, $created);
+    }
+
+    // ศิษย์ใหม่ที่เข้าด้วย LINE: ต้องยืนยันอีเมลผ่านลิงก์ก่อนจึงสร้างบัญชี ตอบเหมือนกันทุกกรณี
+    public function newStudentLine(Request $request, SocialLogin $social, SocialLinkToken $tokens)
+    {
+        $pending = $this->pending($request);
+        if (!$pending || $pending['provider'] !== 'line') {
+            return $this->timedOut();
+        }
+
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'surname' => 'required|string|max:255',
+            'email' => 'required|email|max:191',
+        ]);
+
+        $existing = $this->findUserByEmail($data['email']);
+        if (!$existing || $social->canLoginWithSocial($existing)) {
+            try {
+                $token = $tokens->encodeSignup('line', $pending['id'], (string) $pending['name'], $data['email'], $data['name'], $data['surname']);
+                $html = view('emails.social_link', [
+                    'name' => $data['name'],
+                    'providerName' => (string) $pending['name'],
+                    'url' => route('auth.social.signup.confirm', ['token' => $token]),
+                    'minutes' => SocialLinkToken::TTL_MINUTES,
+                    'en' => $this->en(),
+                    'signup' => true,
+                ])->render();
+
+                (new EmailService())->sendemail(
+                    $html,
+                    $data['email'],
+                    $this->t('ยืนยันอีเมลเพื่อเริ่มใช้งาน', 'Confirm your email to get started')
+                );
+            } catch (\Throwable $e) {
+                Log::error('Social signup email failed: ' . $e->getMessage());
+            }
+        }
+
+        $request->session()->forget(self::SESSION_PENDING);
+
+        return redirect()->route('login')->with('social_status', $this->t(
+            'เราได้ส่งลิงก์ยืนยันไปที่อีเมลของท่านแล้ว (ลิงก์มีอายุ ' . SocialLinkToken::TTL_MINUTES . ' นาที) หากไม่ได้รับอีเมล กรุณาติดต่อแอดมินที่ ' . self::ADMIN_CONTACT,
+            'We have sent a confirmation link to your email (valid for ' . SocialLinkToken::TTL_MINUTES . ' minutes). If you do not receive it, please contact the admin at ' . self::ADMIN_CONTACT
+        ));
+    }
+
+    public function signupConfirmForm(Request $request, string $token, SocialLinkToken $tokens)
+    {
+        $data = $tokens->decodeSignup($token);
+        if (!$data) {
+            return $this->fail($this->t('ลิงก์ไม่ถูกต้องหรือหมดอายุ กรุณาเข้าสู่ระบบด้วย LINE ใหม่', 'This link is invalid or has expired. Please sign in with LINE again.'));
+        }
+
+        return view('auth.social_signup_confirm', [
+            'token' => $token,
+            'providerName' => $data['display_name'],
+            'email' => $data['email'],
+            'fullName' => trim($data['name'] . ' ' . $data['surname']),
+        ]);
+    }
+
+    public function signupConfirm(Request $request, SocialLogin $social, SocialLinkToken $tokens)
+    {
+        $request->validate(['token' => 'required|string|max:2000']);
+
+        $data = $tokens->decodeSignup($request->input('token'));
+        if (!$data || !in_array($data['provider'], SocialLogin::PROVIDERS, true)) {
+            return $this->fail($this->t('ลิงก์ไม่ถูกต้องหรือหมดอายุ กรุณาเข้าสู่ระบบด้วย LINE ใหม่', 'This link is invalid or has expired. Please sign in with LINE again.'));
+        }
+
+        $existingLink = SocialAccount::where('provider', $data['provider'])->where('provider_user_id', $data['provider_user_id'])->first();
+
+        $user = $this->findUserByEmail($data['email']);
+        if ($user && !$social->canLoginWithSocial($user)) {
+            return $this->fail($this->adminMessage());
+        }
+        if ($existingLink && (!$user || (int) $existingLink->user_id !== (int) $user->id)) {
+            return $this->fail($this->t('บัญชี LINE นี้ผูกกับผู้ใช้อื่นแล้ว กรุณาติดต่อแอดมินที่ ' . self::ADMIN_CONTACT, 'This LINE account is already linked to another user. Please contact the admin at ' . self::ADMIN_CONTACT));
+        }
+
+        // อีเมลนี้มีบัญชีอยู่แล้ว (ผู้ใช้พิสูจน์ว่าเป็นเจ้าของอีเมลแล้ว) → ผูก LINE กับบัญชีเดิม ไม่สร้างซ้ำ
+        $created = false;
+        if (!$user) {
+            $user = $this->createStudent($data['name'], $data['surname'], $data['email']);
+            $created = true;
+        }
+        $this->bindSocial($user, $data['provider'], $data['provider_user_id'], $data['display_name']);
+        Log::info("Social signup: user {$user->id} ({$data['provider']}), created=" . ($created ? 'yes' : 'no'));
+
+        return $this->loginThenProfile($request, $user, $created);
+    }
+
+    // เข้าสู่ระบบแล้วพาศิษย์ใหม่ไปกรอกข้อมูลส่วนตัว (ผู้ใช้เดิมไปหน้าปกติ)
+    private function loginThenProfile(Request $request, User $user, bool $created)
+    {
+        Auth::login($user, true);
+        $request->session()->regenerate();
+
+        return $created
+            ? redirect()->route('member.create')
+            : redirect()->intended(RouteServiceProvider::HOME);
     }
 
     // หน้ากรอกอีเมลเพื่อรับลิงก์ผูกบัญชี LINE กับบัญชีเดิม

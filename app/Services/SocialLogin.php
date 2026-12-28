@@ -73,7 +73,7 @@ class SocialLogin
     /**
      * แลก code เป็นข้อมูลผู้ใช้ที่ผู้ให้บริการยืนยันแล้ว
      *
-     * @return array{id: string, email: ?string, name: string}|null null = ไม่สำเร็จ/ตรวจไม่ผ่าน
+     * @return array{id: string, email: ?string, name: string, given_name: string, family_name: string}|null null = ไม่สำเร็จ/ตรวจไม่ผ่าน
      */
     public function identity(string $provider, string $code, string $redirectUri, string $nonce): ?array
     {
@@ -126,6 +126,8 @@ class SocialLogin
             'id' => (string) $claims['sub'],
             'email' => strtolower(trim((string) $claims['email'])),
             'name' => (string) ($claims['name'] ?? ''),
+            'given_name' => (string) ($claims['given_name'] ?? ''),
+            'family_name' => (string) ($claims['family_name'] ?? ''),
         ];
     }
 
@@ -157,6 +159,8 @@ class SocialLogin
             'id' => (string) $verify->json('sub'),
             'email' => null, // LINE ไม่ส่งอีเมลมาให้ (ต้องขอสิทธิ์พิเศษ) จึงเชื่อมกับบัญชีเดิมผ่านลิงก์ทางอีเมล
             'name' => (string) $verify->json('name'),
+            'given_name' => '',
+            'family_name' => '',
         ];
     }
 }

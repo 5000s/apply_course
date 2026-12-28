@@ -64,7 +64,8 @@ class SocialLoginTest extends TestCase
     {
         return array_merge([
             'iss' => 'https://accounts.google.com', 'aud' => 'gid', 'sub' => 'G1', 'nonce' => 'NO',
-            'email' => 'Somchai@Example.com', 'email_verified' => 'true', 'name' => 'Somchai',
+            'email' => 'Somchai@Example.com', 'email_verified' => 'true', 'name' => 'Somchai Jai',
+            'given_name' => 'Somchai', 'family_name' => 'Jai',
         ], $override);
     }
 
@@ -81,7 +82,7 @@ class SocialLoginTest extends TestCase
         $this->fakeGoogle($this->googleClaims());
 
         $this->assertSame(
-            ['id' => 'G1', 'email' => 'somchai@example.com', 'name' => 'Somchai'],
+            ['id' => 'G1', 'email' => 'somchai@example.com', 'name' => 'Somchai Jai', 'given_name' => 'Somchai', 'family_name' => 'Jai'],
             $this->social()->identity('google', 'code', self::REDIRECT, 'NO')
         );
     }
@@ -102,7 +103,7 @@ class SocialLoginTest extends TestCase
         ]);
 
         $this->assertSame(
-            ['id' => 'U9', 'email' => null, 'name' => 'Somchai'],
+            ['id' => 'U9', 'email' => null, 'name' => 'Somchai', 'given_name' => '', 'family_name' => ''],
             $this->social()->identity('line', 'code', self::REDIRECT, 'NO')
         );
         Http::assertSent(fn($r) => $r->url() === SocialLogin::LINE_VERIFY && $r['nonce'] === 'NO' && $r['client_id'] === 'lid');
