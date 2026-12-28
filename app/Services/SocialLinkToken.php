@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Services;
+
+use Carbon\Carbon;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Contracts\Encryption\Encrypter;
+
+/**
+ * โทเคนในลิงก์ยืนยันทางอีเมล เพื่อผูกบัญชี LINE (ครั้งแรก) กับผู้ใช้เดิม
+ * เข้ารหัสด้วยคีย์ของแอป อายุสั้น แก้ไขหรือเดา user/provider id ไม่ได้
+ */
+class SocialLinkToken
+{
+    const TTL_MINUTES = 30;
+
+    private ?Encrypter $encrypter;
+
+    public function __construct(?Encrypter $encrypter = null)
+    {
+        $this->encrypter = $encrypter;
+    }
+
+    private function crypt(): Encrypter
+    {
+        return $this->encrypter ?? app('encrypter');
+    }
+
+    public function encode(int $userId, string $provider, string $providerUserId, string $displayName = '', ?Carbon $now = null): string
+    {
+        $now = $now ?? Carbon::now();
+
+        return $this->crypt()->encrypt([
+            'u' => $userId,
+            'p' => $provider,
+            's' => $providerUserId,
+            'n' => $displayName,
+            'exp' => $now->copy()->addMinutes(self::TTL_MINUTES)->timestamp,
+        ]);
+    }
+
+    /** @return array{user_id: int, provider: string, provider_user_id: string, display_name: string}|null */
+    public function decode(?string $token, ?Carbon $now = null): ?array
+    {
+        if ($token === null || $token === '') {
+            return null;
+        }
+
+        try {
+            $data = $this->crypt()->decrypt($token);
+        } catch (DecryptException $e) {
+            return null;
+        }
+
+        if (!is_array($data) || !isset($data['u'], $data['p'], $data['s'], $data['exp'])
+            || (int) $data['u'] <= 0 || $data['p'] === '' || $data['s'] === '') {
+            return null;
+        }
+
+        if (($now ?? Carbon::now())->timestamp > (int) $data['exp']) {
+            return null;
+        }
+
+        return [
+            'user_id' => (int) $data['u'],
+            'provider' => (string) $data['p'],
+            'provider_user_id' => (string) $data['s'],
+            'display_name' => (string) ($data['n'] ?? ''),
+        ];
+    }
+}

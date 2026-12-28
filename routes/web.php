@@ -56,6 +56,18 @@ Route::get('/new-password-sent', [AuthController::class, 'newPasswordSent'])->na
 
 Route::post('/post-login', [AuthController::class, 'login'])->name('pages.postlogin');
 
+// เข้าสู่ระบบด้วย Google / LINE (ผู้ให้บริการที่ไม่ได้ตั้งค่าใน .env จะได้ 404)
+Route::middleware('guest')->group(function () {
+    Route::get('/auth/{provider}/redirect', [\App\Http\Controllers\SocialAuthController::class, 'redirect'])
+        ->where('provider', 'google|line')->name('auth.social.redirect');
+    Route::get('/auth/{provider}/callback', [\App\Http\Controllers\SocialAuthController::class, 'callback'])
+        ->where('provider', 'google|line')->middleware('throttle:20,1')->name('auth.social.callback');
+    Route::get('/auth/link', [\App\Http\Controllers\SocialAuthController::class, 'linkForm'])->name('auth.social.link.form');
+    Route::post('/auth/link', [\App\Http\Controllers\SocialAuthController::class, 'sendLink'])->middleware('throttle:5,1')->name('auth.social.link.send');
+});
+Route::get('/auth/link/{token}', [\App\Http\Controllers\SocialAuthController::class, 'confirmForm'])->name('auth.social.link.confirm');
+Route::post('/auth/link/confirm', [\App\Http\Controllers\SocialAuthController::class, 'confirm'])->middleware('throttle:10,1')->name('auth.social.link.confirm.save');
+
 Route::get('/updatePhone', [AuthController::class, 'updatePhone']);
 
 Route::get('/about', [PagesController::class, 'about'])->name('pages.about');

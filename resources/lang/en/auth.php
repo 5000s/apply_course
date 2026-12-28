@@ -50,4 +50,11 @@ return [
         'title'    => 'Meditation Course Registration',
         'lead'     => 'Log in to apply for courses, check your application status and see your course history.',
     ],
+
+    'social' => [
+        'or' => 'or',
+        'google' => 'Sign in with Google',
+        'line' => 'Sign in with LINE',
+        'note' => 'No password needed. Available only if you already have an account.',
+    ],
 ];

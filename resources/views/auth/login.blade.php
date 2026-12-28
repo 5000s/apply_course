@@ -222,6 +222,33 @@
                                     {{ __('auth.Login') }}
                                 </button>
                             </form>
+
+                            {{-- เข้าสู่ระบบด้วย Google / LINE (แสดงเฉพาะผู้ให้บริการที่ตั้งค่าใน .env แล้ว) --}}
+                            @php $socialProviders = app(\App\Services\SocialLogin::class)->enabledProviders(); @endphp
+                            @if (session('social_status'))
+                                <div class="alert alert-success small mt-3 mb-0" role="status">{{ session('social_status') }}</div>
+                            @endif
+                            @error('social')
+                                <div class="alert alert-danger small mt-3 mb-0" role="alert">{{ $message }}</div>
+                            @enderror
+                            @if ($socialProviders)
+                                <div class="text-center text-muted small my-3">{{ __('auth.social.or') }}</div>
+                                <div class="d-grid gap-2">
+                                    @if (in_array('google', $socialProviders, true))
+                                        <a href="{{ route('auth.social.redirect', 'google') }}"
+                                            class="btn btn-outline-secondary btn-lg fw-semibold">
+                                            {{ __('auth.social.google') }}
+                                        </a>
+                                    @endif
+                                    @if (in_array('line', $socialProviders, true))
+                                        <a href="{{ route('auth.social.redirect', 'line') }}"
+                                            class="btn btn-lg fw-semibold text-white" style="background-color: #06c755;">
+                                            {{ __('auth.social.line') }}
+                                        </a>
+                                    @endif
+                                </div>
+                                <div class="text-center text-muted small mt-2">{{ __('auth.social.note') }}</div>
+                            @endif
                         </div>
                     </div>
                 </div>
