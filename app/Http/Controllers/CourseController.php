@@ -633,6 +633,8 @@ class CourseController extends Controller
         $course = Course::where("id", $course_id)->first();
 
         $data['course'] = $course;
+        // จำนวนใบสมัครที่ "ยืนยันแล้ว" ทั้งคอร์ส (ปุ่มเปลี่ยนเป็น "ผ่านการอบรม" ทั้งหมด)
+        $data['confirmedCount'] = app(\App\Services\BulkApplyStatus::class)->count((int) $course_id);
 
         return view('admin.courser_apply', $data);
     }
@@ -872,6 +874,26 @@ class CourseController extends Controller
         }
 
         return redirect()->route('admin.courseList', ['course_id' => $course_id]);
+    }
+
+    /**
+     * เปลี่ยน "ยืนยันแล้ว" → "ผ่านการอบรม" ทั้งคอร์ส (สถานะอื่นไม่เปลี่ยน) + log ชื่อผู้ดำเนินการ
+     */
+    public function bulkMarkPassed($course_id)
+    {
+        $admin = Auth::user();
+        if (!$admin || ($admin->admin != 1 && $admin->editor != 1)) {
+            return response()->json(['success' => false, 'message' => 'You have no permission to create/edit'], 403);
+        }
+
+        $course = Course::findOrFail($course_id);
+        $ids = app(\App\Services\BulkApplyStatus::class)->markPassed((int) $course->id, (string) $admin->name, $admin->id);
+
+        return response()->json([
+            'success' => true,
+            'count' => count($ids),
+            'updated_by' => $admin->name,
+        ]);
     }
 
     public function compareByNameTh($a, $b)
