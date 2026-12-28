@@ -303,6 +303,10 @@ Route::middleware(['allow.iframe'])->group(function () {
     Route::post('/apply/direct/cancel/{course_id}/{member_id}', [CourseApplyController::class, 'directCancel'])->name('apply.direct.cancel');
 });
 
+// ผูกบัญชี LINE (LIFF endpoint) — ปิดอัตโนมัติ (404) ถ้ายังไม่ตั้งค่า LINE ใน .env
+Route::get('/line/link', [\App\Http\Controllers\LineLinkController::class, 'show'])->name('line.link');
+Route::post('/line/link', [\App\Http\Controllers\LineLinkController::class, 'link'])->middleware('throttle:20,1')->name('line.link.save');
+
 Route::get('/search/member', [CourseApplyController::class, 'searchMember'])->name('search.member');
 
 

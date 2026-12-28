@@ -218,6 +218,8 @@
                             </div>
                         </div>
 
+                        @include('apply.partials.line_link')
+
                         @include('apply.partials.rule_images')
 
                         @if (!isset($is_email))
