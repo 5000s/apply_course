@@ -60,8 +60,19 @@ class SocialAuthController extends Controller
         return User::whereRaw('LOWER(email) = ?', [strtolower(trim($email))])->first();
     }
 
+    // ทุกทางเข้าสู่ระบบที่นี่พิสูจน์แล้วว่าเป็นเจ้าของอีเมล (Google ยืนยัน / ลิงก์ทางอีเมล / ผูกผ่านลิงก์) จึงถือว่ายืนยันอีเมลแล้ว
+    // ไม่เช่นนั้นผู้ใช้เดิมที่ email_verified_at ว่างจะติด middleware verified ที่หน้า member.create
+    private function markVerified(User $user): void
+    {
+        if (!$user->email_verified_at) {
+            $user->email_verified_at = now();
+            $user->save();
+        }
+    }
+
     private function loginAs(Request $request, User $user)
     {
+        $this->markVerified($user);
         Auth::login($user, true);
         $request->session()->regenerate();
 
@@ -98,7 +109,9 @@ class SocialAuthController extends Controller
         }
 
         if ($provider === 'google') {
-            $user = $this->findUserByEmail((string) $identity['email']);
+            // เคยผูก Google นี้กับบัญชีแล้ว (เช่น ศิษย์เก่าที่ใช้ Google คนละอีเมลกับที่สมัครไว้) → เข้าบัญชีนั้น
+            $linked = SocialAccount::where('provider', $provider)->where('provider_user_id', $identity['id'])->first();
+            $user = $linked ? $linked->user : $this->findUserByEmail((string) $identity['email']);
             if (!$user) {
                 return $this->startPending($request, $provider, $identity);
             }
@@ -329,6 +342,7 @@ class SocialAuthController extends Controller
     // เข้าสู่ระบบแล้วพาศิษย์ใหม่ไปกรอกข้อมูลส่วนตัว (ผู้ใช้เดิมไปหน้าปกติ)
     private function loginThenProfile(Request $request, User $user, bool $created)
     {
+        $this->markVerified($user);
         Auth::login($user, true);
         $request->session()->regenerate();
 
