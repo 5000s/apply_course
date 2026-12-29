@@ -169,6 +169,7 @@ Route::prefix('admin')->middleware('auth', 'admin')->group(function () {
         Route::get('{user}/edit', [AdminUserController::class, 'edit'])->name('edit');
         Route::put('{user}', [AdminUserController::class, 'update'])->name('update');
         Route::put('{user}/password', [AdminUserController::class, 'resetPassword'])->name('password');
+        Route::post('{user}/move-members', [AdminUserController::class, 'moveMembers'])->name('moveMembers');
     });
 
     // Team-Member CRUD (all in TeamController)

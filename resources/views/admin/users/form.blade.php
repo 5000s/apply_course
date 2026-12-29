@@ -171,6 +171,56 @@
                 </button>
             </form>
         @endunless
+
+        @unless ($isNew)
+            <section class="ua-card" aria-labelledby="move-members-title">
+                <h2 class="h5 mb-1" id="move-members-title">ย้ายศิษย์ไปอีเมลอื่น</h2>
+                <p class="text-muted small">
+                    ใช้เมื่อศิษย์เข้าอีเมลเดิมไม่ได้ หรืออยากแยกไปสมัครเอง (ควรตรวจสอบตัวตนก่อน) ระบบเปลี่ยนอีเมลของศิษย์ที่เลือกให้ตรงกับบัญชีใหม่
+                    — หากเลือกครบทุกคนและอีเมลใหม่ยังไม่มีบัญชี จะเปลี่ยนอีเมลของบัญชีนี้ (คงการผูก Google/LINE ไว้)
+                    หากเลือกบางคน จะสร้างบัญชีใหม่ให้อีเมลนั้น
+                </p>
+
+                @error('move')
+                    <div class="alert alert-danger small" role="alert">{{ $message }}</div>
+                @enderror
+
+                @if (($accountMembers ?? collect())->isEmpty())
+                    <p class="text-muted mb-0">ไม่มีศิษย์ที่ใช้อีเมลนี้</p>
+                @else
+                    <form method="POST" action="{{ route('admin.users.moveMembers', $user) }}" autocomplete="off">
+                        @csrf
+                        <div class="mb-3">
+                            @foreach ($accountMembers as $m)
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="member_ids[]"
+                                        id="move_member_{{ $m->id }}" value="{{ $m->id }}"
+                                        {{ in_array($m->id, (array) old('member_ids', [])) ? 'checked' : '' }}>
+                                    <label class="form-check-label" for="move_member_{{ $m->id }}">
+                                        {{ trim($m->name . ' ' . $m->surname) }}
+                                        @if ($m->nickname) ({{ $m->nickname }}) @endif
+                                        <span class="text-muted small">· {{ $m->phone }}</span>
+                                    </label>
+                                </div>
+                            @endforeach
+                        </div>
+                        <div class="mb-3">
+                            <label for="new_email" class="form-label">อีเมลใหม่</label>
+                            <input type="email" id="new_email" name="new_email" class="form-control" required
+                                maxlength="255" value="{{ old('new_email') }}">
+                            @error('new_email')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
+                        </div>
+                        <button type="submit" class="btn btn-danger"
+                            data-confirm-title="ย้ายศิษย์ไปอีเมลใหม่?"
+                            data-confirm="ศิษย์ที่เลือกจะเห็นและสมัครคอร์สได้จากอีเมลใหม่เท่านั้น">
+                            ย้ายศิษย์ที่เลือก
+                        </button>
+                    </form>
+                @endif
+            </section>
+        @endunless
     </div>
 
     <script>

@@ -5,13 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\Member;
 use App\Models\User;
 use App\Services\MemberAccount;
+use App\Services\MemberEmailMove;
 use App\Services\MemberSearch;
 use App\Services\UserAccessPolicy;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -138,7 +141,99 @@ class AdminUserController extends Controller
             'roles' => UserAccessPolicy::ROLES,
             'suggestedPassword' => UserAccessPolicy::generatePassword(),
             'isSelf' => Auth::id() === $user->id,
+            'accountMembers' => $this->accountMembers($user),
         ]);
+    }
+
+    // ศิษย์ที่ผูกกับบัญชีนี้ด้วยอีเมลเดียวกัน (ไม่รวมที่ถูกลบ/ชั่วคราว)
+    private function accountMembers(User $user): Collection
+    {
+        return Member::query()
+            ->excludeTemp()
+            ->where(function ($q) {
+                $q->whereNull('is_delete')->orWhere('is_delete', 0);
+            })
+            ->where('email', $user->email)
+            ->orderBy('name')->orderBy('surname')
+            ->get(['id', 'name', 'surname', 'nickname', 'phone']);
+    }
+
+    /**
+     * ย้ายศิษย์ที่เลือกไปอีเมลใหม่ (เปลี่ยน members.email และ users.email ให้สอดคล้องกัน)
+     */
+    public function moveMembers(Request $request, User $user)
+    {
+        $this->normalizeEmail($request, 'new_email');
+        $request->validate([
+            'member_ids' => 'required|array|min:1',
+            'member_ids.*' => 'integer',
+            'new_email' => 'required|email|max:255',
+        ], [], ['member_ids' => 'ศิษย์', 'new_email' => 'อีเมลใหม่']);
+
+        $members = $this->accountMembers($user);
+        $ids = collect($request->input('member_ids'))->map('intval')->unique()->values();
+        if ($ids->diff($members->pluck('id'))->isNotEmpty()) {
+            return back()->withInput()->withErrors(['move' => 'ศิษย์ที่เลือกไม่อยู่ในบัญชีนี้']);
+        }
+        $selected = $members->whereIn('id', $ids->all());
+
+        $newEmail = $request->input('new_email');
+        $target = User::whereRaw('LOWER(email) = ?', [$newEmail])->first();
+
+        $plan = MemberEmailMove::plan(
+            (string) $user->email,
+            $newEmail,
+            $selected->count(),
+            $members->count(),
+            (bool) $target,
+            $target ? $this->isStaff($target) : false,
+            $this->isStaff($user)
+        );
+        if (isset($plan['error'])) {
+            return back()->withInput()->withErrors(['move' => $plan['error']]);
+        }
+
+        $oldEmail = $user->email;
+        DB::transaction(function () use ($plan, $user, $selected, $newEmail) {
+            if ($plan['action'] === MemberEmailMove::RENAME) {
+                // รวมศิษย์ที่ถูกลบ/ชั่วคราวของอีเมลนี้ด้วย เพื่อไม่ให้ค้างอยู่กับอีเมลเดิม
+                Member::where('email', $user->email)->update(['email' => $newEmail]);
+                $user->email = $newEmail;
+                $user->email_verified_at = null; // ยังไม่ได้พิสูจน์ว่าเป็นเจ้าของอีเมลใหม่ เข้าสู่ระบบครั้งแรกจะยืนยันให้
+                $user->save();
+
+                return;
+            }
+
+            if ($plan['action'] === MemberEmailMove::MOVE_CREATE) {
+                $first = $selected->first();
+                $new = new User();
+                $new->name = $first->name;
+                $new->surname = $first->surname;
+                $new->email = $newEmail;
+                $new->role = 'student';
+                $new->password = Hash::make(Str::random(40)); // เข้าด้วย Google / LINE / ลิงก์อีเมล
+                $new->save();
+            }
+
+            Member::whereIn('id', $selected->pluck('id')->all())->update(['email' => $newEmail]);
+        });
+
+        Log::info("Admin " . Auth::id() . " moved members [" . $selected->pluck('id')->implode(',') . "] from {$oldEmail} to {$newEmail} ({$plan['action']})");
+
+        $message = [
+            MemberEmailMove::RENAME => 'เปลี่ยนอีเมลของบัญชีเป็น ' . $newEmail . ' แล้ว (ศิษย์ทุกคนย้ายตามอัตโนมัติ)',
+            MemberEmailMove::MOVE_CREATE => 'สร้างบัญชีใหม่ ' . $newEmail . ' และย้ายศิษย์ ' . $selected->count() . ' คนไปแล้ว',
+            MemberEmailMove::MOVE_MERGE => 'ย้ายศิษย์ ' . $selected->count() . ' คนไปรวมกับบัญชี ' . $newEmail . ' แล้ว',
+        ][$plan['action']];
+
+        return redirect()->route('admin.users.edit', $user)->with('success', $message);
+    }
+
+    private function isStaff(User $user): bool
+    {
+        return (int) $user->admin === 1 || (int) $user->editor === 1
+            || in_array($user->role, [UserAccessPolicy::ROLE_ADMIN, UserAccessPolicy::ROLE_SUPERADMIN], true);
     }
 
     public function update(Request $request, User $user)
@@ -208,10 +303,10 @@ class AdminUserController extends Controller
     }
 
     // ตรวจอีเมลซ้ำด้วยตัวพิมพ์เล็ก ให้ตรงกับค่าที่บันทึกจริง
-    private function normalizeEmail(Request $request): void
+    private function normalizeEmail(Request $request, string $field = 'email'): void
     {
-        if (is_string($request->input('email'))) {
-            $request->merge(['email' => strtolower(trim($request->input('email')))]);
+        if (is_string($request->input($field))) {
+            $request->merge([$field => strtolower(trim($request->input($field)))]);
         }
     }
 
