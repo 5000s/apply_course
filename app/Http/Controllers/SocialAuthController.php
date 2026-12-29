@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Member;
 use App\Models\SocialAccount;
+use App\Services\MemberAccount;
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
 use App\Services\EmailService;
@@ -213,6 +215,29 @@ class SocialAuthController extends Controller
         return $user;
     }
 
+    // มีสมาชิกชื่อ-นามสกุลเดียวกันอยู่แล้วหรือไม่ (กันศิษย์เก่าที่กด "ศิษย์ใหม่" ผิด แล้วได้บัญชี/ประวัติซ้ำ)
+    private function sameNameMemberExists(string $name, string $surname): bool
+    {
+        $name = MemberAccount::stripTitle(trim($name));
+
+        return Member::query()
+            ->excludeTemp()
+            ->where(function ($q) {
+                $q->whereNull('is_delete')->orWhere('is_delete', 0);
+            })
+            ->where('surname', trim($surname))
+            ->where('name', 'like', '%' . $name)
+            ->exists();
+    }
+
+    private function duplicateNameResponse()
+    {
+        return back()->withInput()->withErrors(['name' => $this->t(
+            'พบชื่อและนามสกุลนี้ในระบบแล้ว หากท่านเคยสมัครหรือเข้าคอร์สมาก่อน กรุณากลับไปเลือก "ยืนยันอีเมลเพื่อค้นหาบัญชีเดิม" หรือติดต่อแอดมินที่ ' . self::ADMIN_CONTACT . ' (หากเป็นคนละคน กรุณาติดต่อแอดมินเช่นกัน)',
+            'This name already exists in our records. If you have applied or attended before, please go back and choose "Confirm your email to find your account", or contact the admin at ' . self::ADMIN_CONTACT . ' (if you are a different person, please contact the admin as well).'
+        )]);
+    }
+
     private function bindSocial(User $user, string $provider, string $providerUserId, string $displayName): void
     {
         SocialAccount::firstOrCreate(
@@ -233,6 +258,11 @@ class SocialAuthController extends Controller
             'name' => 'required|string|max:255',
             'surname' => 'required|string|max:255',
         ]);
+
+        // ชื่อซ้ำกับสมาชิกเดิม (และอีเมลนี้ยังไม่มีบัญชี) → ไม่สร้างบัญชีใหม่ ให้ไปทางศิษย์เก่าหรือติดต่อแอดมิน
+        if (!$this->findUserByEmail($pending['email']) && $this->sameNameMemberExists($data['name'], $data['surname'])) {
+            return $this->duplicateNameResponse();
+        }
 
         $request->session()->forget(self::SESSION_PENDING);
 
@@ -267,6 +297,9 @@ class SocialAuthController extends Controller
         ]);
 
         $existing = $this->findUserByEmail($data['email']);
+        if (!$existing && $this->sameNameMemberExists($data['name'], $data['surname'])) {
+            return $this->duplicateNameResponse();
+        }
         if (!$existing || $social->canLoginWithSocial($existing)) {
             try {
                 $token = $tokens->encodeSignup('line', $pending['id'], (string) $pending['name'], $data['email'], $data['name'], $data['surname']);
