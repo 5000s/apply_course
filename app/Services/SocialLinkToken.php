@@ -119,4 +119,44 @@ class SocialLinkToken
             'surname' => (string) $data['ln'],
         ];
     }
+
+    /**
+     * โทเคนเข้าสู่ระบบด้วยลิงก์ทางอีเมล (ไม่มี Google/LINE เกี่ยวข้อง) ใช้ได้ครั้งเดียว ตัวควบคุมเป็นผู้จำว่าใช้แล้ว
+     */
+    public function encodeLogin(int $userId, ?Carbon $now = null): string
+    {
+        $now = $now ?? Carbon::now();
+
+        return $this->crypt()->encrypt([
+            'type' => 'login',
+            'u' => $userId,
+            'jti' => bin2hex(random_bytes(8)),
+            'exp' => $now->copy()->addMinutes(self::TTL_MINUTES)->timestamp,
+        ]);
+    }
+
+    /** @return array{user_id: int, id: string}|null */
+    public function decodeLogin(?string $token, ?Carbon $now = null): ?array
+    {
+        if ($token === null || $token === '') {
+            return null;
+        }
+
+        try {
+            $data = $this->crypt()->decrypt($token);
+        } catch (DecryptException $e) {
+            return null;
+        }
+
+        if (!is_array($data) || ($data['type'] ?? '') !== 'login' || !isset($data['u'], $data['jti'], $data['exp'])
+            || (int) $data['u'] <= 0 || $data['jti'] === '') {
+            return null;
+        }
+
+        if (($now ?? Carbon::now())->timestamp > (int) $data['exp']) {
+            return null;
+        }
+
+        return ['user_id' => (int) $data['u'], 'id' => (string) $data['jti']];
+    }
 }

@@ -14,8 +14,8 @@
                 <h1 class="h4 mb-3">{{ $en ? 'Confirm linking' : 'ยืนยันการผูกบัญชี' }}</h1>
                 <p>
                     {{ $en
-                        ? 'Link the LINE account "' . $providerName . '" to the account ' . $masked . ' and sign in?'
-                        : 'ผูกบัญชี LINE "' . $providerName . '" กับบัญชี ' . $masked . ' และเข้าสู่ระบบ ใช่หรือไม่?' }}
+                        ? 'Link the ' . ucfirst($provider) . ' account "' . $providerName . '" to the account ' . $masked . ' and sign in?'
+                        : 'ผูกบัญชี ' . ucfirst($provider) . ' "' . $providerName . '" กับบัญชี ' . $masked . ' และเข้าสู่ระบบ ใช่หรือไม่?' }}
                 </p>
                 <p class="small text-muted">
                     {{ $en ? 'If you did not request this, do not continue and close this page.'

@@ -181,6 +181,8 @@
 
                     <div class="col-lg-6">
                         <div class="bodhi-home-login p-4">
+                            @if (!empty($staff))
+                            {{-- เจ้าหน้าที่ (แอดมิน/editor): อีเมล + รหัสผ่าน (ศิษย์เข้าด้วย Google / LINE / ลิงก์ทางอีเมล) --}}
                             <form method="POST" action="{{ route('login') }}">
                                 @csrf
 
@@ -222,32 +224,36 @@
                                     {{ __('auth.Login') }}
                                 </button>
                             </form>
-
-                            {{-- เข้าสู่ระบบด้วย Google / LINE (แสดงเฉพาะผู้ให้บริการที่ตั้งค่าใน .env แล้ว) --}}
+                            @else
+                            {{-- เข้าสู่ระบบด้วย Google / LINE / ลิงก์ทางอีเมล (แสดงเฉพาะผู้ให้บริการที่ตั้งค่าใน .env แล้ว) --}}
                             @php $socialProviders = app(\App\Services\SocialLogin::class)->enabledProviders(); @endphp
                             @if (session('social_status'))
-                                <div class="alert alert-success small mt-3 mb-0" role="status">{{ session('social_status') }}</div>
+                                <div class="alert alert-success small mb-3" role="status">{{ session('social_status') }}</div>
                             @endif
                             @error('social')
-                                <div class="alert alert-danger small mt-3 mb-0" role="alert">{{ $message }}</div>
+                                <div class="alert alert-danger small mb-3" role="alert">{{ $message }}</div>
                             @enderror
-                            @if ($socialProviders)
-                                <div class="text-center text-muted small my-3">{{ __('auth.social.or') }}</div>
-                                <div class="d-grid gap-2">
-                                    @if (in_array('google', $socialProviders, true))
-                                        <a href="{{ route('auth.social.redirect', 'google') }}"
-                                            class="btn btn-outline-secondary btn-lg fw-semibold">
-                                            {{ __('auth.social.google') }}
-                                        </a>
-                                    @endif
-                                    @if (in_array('line', $socialProviders, true))
-                                        <a href="{{ route('auth.social.redirect', 'line') }}"
-                                            class="btn btn-lg fw-semibold text-white" style="background-color: #06c755;">
-                                            {{ __('auth.social.line') }}
-                                        </a>
-                                    @endif
-                                </div>
-                                <div class="text-center text-muted small mt-2">{{ __('auth.social.note') }}</div>
+                            <div class="d-grid gap-2">
+                                @if (in_array('google', $socialProviders, true))
+                                    <a href="{{ route('auth.social.redirect', 'google') }}"
+                                        class="btn btn-outline-secondary btn-lg fw-semibold">
+                                        {{ __('auth.social.google') }}
+                                    </a>
+                                @endif
+                                @if (in_array('line', $socialProviders, true))
+                                    <a href="{{ route('auth.social.redirect', 'line') }}"
+                                        class="btn btn-lg fw-semibold text-white" style="background-color: #06c755;">
+                                        {{ __('auth.social.line') }}
+                                    </a>
+                                @endif
+                                @if ($socialProviders)
+                                    <div class="text-center text-muted small">{{ __('auth.social.or') }}</div>
+                                @endif
+                                <a href="{{ route('auth.social.link.form') }}" class="btn btn-bodhi btn-lg fw-semibold">
+                                    {{ __('auth.social.email') }}
+                                </a>
+                            </div>
+                            <div class="text-center text-muted small mt-2">{{ __('auth.social.note') }}</div>
                             @endif
                         </div>
                     </div>

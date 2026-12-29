@@ -55,6 +55,7 @@ return [
         'or' => 'or',
         'google' => 'Sign in with Google',
         'line' => 'Sign in with LINE',
-        'note' => 'No password needed. If you do not have an account yet, you can register as a new student.',
+        'email' => 'Sign in with email (we send you a link)',
+        'note' => 'No password needed: we email you a sign-in link. If you do not have an account yet, you can register as a new student.',
     ],
 ];

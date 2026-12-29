@@ -56,4 +56,31 @@ class SocialLinkTokenTest extends TestCase
         $this->assertNull($this->tokens()->decodeSignup($this->tokens()->encode(7, 'line', 'U1', '', $now), $now), 'a link token must not work as a signup token');
         $this->assertNull($this->tokens()->decodeSignup($token, $now->copy()->addMinutes(SocialLinkToken::TTL_MINUTES)->addSecond()));
     }
+
+    public function test_login_token_round_trip_expiry_and_unique_id(): void
+    {
+        $now = Carbon::parse('2026-12-28 10:00:00');
+        $a = $this->tokens()->encodeLogin(7, $now);
+        $b = $this->tokens()->encodeLogin(7, $now);
+
+        $decoded = $this->tokens()->decodeLogin($a, $now->copy()->addMinutes(SocialLinkToken::TTL_MINUTES));
+        $this->assertSame(7, $decoded['user_id']);
+        $this->assertNotSame($decoded['id'], $this->tokens()->decodeLogin($b, $now)['id']);
+
+        $this->assertNull($this->tokens()->decodeLogin($a, $now->copy()->addMinutes(SocialLinkToken::TTL_MINUTES)->addSecond()));
+    }
+
+    public function test_login_token_is_not_interchangeable_with_other_tokens(): void
+    {
+        $login = $this->tokens()->encodeLogin(7);
+        $link = $this->tokens()->encode(7, 'line', 'U123');
+        $signup = $this->tokens()->encodeSignup('line', 'U123', 'x', 'a@b.co', 'n', 's');
+
+        $this->assertNull($this->tokens()->decode($login));
+        $this->assertNull($this->tokens()->decodeSignup($login));
+        $this->assertNull($this->tokens()->decodeLogin($link));
+        $this->assertNull($this->tokens()->decodeLogin($signup));
+        $this->assertNull($this->tokens()->decodeLogin('garbage'));
+        $this->assertNull($this->tokens()->decodeLogin($login . 'x'));
+    }
 }

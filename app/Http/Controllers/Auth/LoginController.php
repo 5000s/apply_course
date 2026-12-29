@@ -37,4 +37,13 @@ class LoginController extends Controller
     {
         $this->middleware('guest')->except('logout');
     }
+
+    /**
+     * หน้าเข้าสู่ระบบด้วยอีเมล+รหัสผ่านสำหรับแอดมิน/editor (หน้า /login ของศิษย์ไม่มีช่องรหัสผ่านแล้ว)
+     * ฟอร์มส่งไปที่ POST /login เดิม
+     */
+    public function showStaffLoginForm()
+    {
+        return view('auth.login', ['staff' => true]);
+    }
 }

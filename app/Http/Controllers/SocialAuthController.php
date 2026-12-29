@@ -10,6 +10,7 @@ use App\Services\SocialLinkToken;
 use App\Services\SocialLogin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -20,8 +21,9 @@ use Illuminate\Support\Str;
  * - LINE: ไม่ให้อีเมล ครั้งแรกต้องยืนยันผ่านลิงก์ทางอีเมลของบัญชีเดิม แล้วผูก LINE กับบัญชีนั้น ครั้งต่อไปกดปุ่มเดียว
  * - ไม่พบบัญชี: ถามว่าเป็นศิษย์ใหม่หรือศิษย์เก่า
  *     ศิษย์ใหม่ → สร้างบัญชี (Google: อีเมลที่ยืนยันแล้ว / LINE: ยืนยันอีเมลผ่านลิงก์) แล้วไปหน้ากรอกข้อมูลส่วนตัว (member.create)
- *     ศิษย์เก่า → Google: ติดต่อแอดมิน / LINE: ผูกกับบัญชีเดิมผ่านลิงก์ทางอีเมล
- * - แอดมิน/editor ใช้อีเมล+รหัสผ่านเท่านั้น
+ *     ศิษย์เก่า → กรอกอีเมลเพื่อรับลิงก์ยืนยัน แล้วผูก Google/LINE กับบัญชีเดิม
+ * - หน้า login ไม่มีช่องรหัสผ่านแล้ว: ศิษย์เข้าด้วย Google / LINE / ลิงก์ที่ส่งทางอีเมล (ใช้ได้ครั้งเดียว)
+ * - แอดมิน/editor ใช้อีเมล+รหัสผ่านเท่านั้น ที่ /staff/login
  */
 class SocialAuthController extends Controller
 {
@@ -45,19 +47,11 @@ class SocialAuthController extends Controller
         return redirect()->route('login')->withErrors(['social' => $message]);
     }
 
-    private function notFoundMessage(): string
-    {
-        return $this->t(
-            'ไม่พบบัญชีผู้ใช้ที่ตรงกับบัญชีนี้ กรุณาติดต่อแอดมินที่ ' . self::ADMIN_CONTACT,
-            'No account was found for this login. Please contact the admin at ' . self::ADMIN_CONTACT
-        );
-    }
-
     private function adminMessage(): string
     {
         return $this->t(
-            'บัญชีนี้ต้องเข้าสู่ระบบด้วยอีเมลและรหัสผ่านเท่านั้น',
-            'This account must sign in with email and password.'
+            'บัญชีนี้ต้องเข้าสู่ระบบด้วยอีเมลและรหัสผ่านที่หน้าสำหรับเจ้าหน้าที่ (' . url('/staff/login') . ')',
+            'This account must sign in with email and password on the staff page (' . url('/staff/login') . ').'
         );
     }
 
@@ -162,21 +156,14 @@ class SocialAuthController extends Controller
         return $pending ? view('auth.social_choose', ['provider' => $pending['provider'], 'name' => $pending['name']]) : $this->timedOut();
     }
 
-    // ศิษย์เก่า: Google ที่อีเมลไม่ตรงกับบัญชีใด → ติดต่อแอดมิน | LINE → ผูกกับบัญชีเดิมผ่านอีเมล
+    // ศิษย์เก่า: กรอกอีเมลเพื่อรับลิงก์ยืนยัน แล้วผูกบัญชี Google/LINE นี้กับบัญชีเดิม
     public function existingStudent(Request $request)
     {
-        $pending = $this->pending($request);
-        if (!$pending) {
+        if (!$this->pending($request)) {
             return $this->timedOut();
         }
 
-        if ($pending['provider'] === 'line') {
-            return redirect()->route('auth.social.link.form');
-        }
-
-        $request->session()->forget(self::SESSION_PENDING);
-
-        return $this->fail($this->notFoundMessage());
+        return redirect()->route('auth.social.link.form');
     }
 
     // ศิษย์ใหม่: กรอกชื่อ-นามสกุล (+ อีเมลสำหรับ LINE) เพื่อสร้างบัญชี แล้วไปหน้ากรอกข้อมูลส่วนตัว
@@ -353,43 +340,49 @@ class SocialAuthController extends Controller
     // หน้ากรอกอีเมลเพื่อรับลิงก์ผูกบัญชี LINE กับบัญชีเดิม
     public function linkForm(Request $request)
     {
+        // มี pending = มาจาก Google/LINE ที่ยังไม่พบบัญชี | ไม่มี = เข้าสู่ระบบด้วยอีเมลจากหน้า login
         $pending = $this->pending($request);
-        if (!$pending) {
-            return $this->fail($this->t('หมดเวลา กรุณาเข้าสู่ระบบด้วย LINE อีกครั้ง', 'Timed out. Please sign in with LINE again.'));
-        }
 
-        return view('auth.social_link', ['name' => $pending['name']]);
+        return view('auth.social_link', [
+            'name' => $pending['name'] ?? null,
+            'provider' => $pending['provider'] ?? null,
+        ]);
     }
 
     // ส่งลิงก์ยืนยันไปที่อีเมลของบัญชีเดิม ตอบเหมือนกันทุกกรณี ไม่บอกว่าอีเมลนั้นมีบัญชีหรือไม่
     public function sendLink(Request $request, SocialLogin $social, SocialLinkToken $tokens)
     {
         $pending = $this->pending($request);
-        if (!$pending) {
-            return $this->fail($this->t('หมดเวลา กรุณาเข้าสู่ระบบด้วย LINE อีกครั้ง', 'Timed out. Please sign in with LINE again.'));
-        }
 
         $data = $request->validate(['email' => 'required|email|max:191']);
 
         $user = $this->findUserByEmail($data['email']);
         if ($user && $social->canLoginWithSocial($user)) {
             try {
-                $token = $tokens->encode($user->id, $pending['provider'], $pending['id'], (string) $pending['name']);
+                if ($pending) {
+                    $token = $tokens->encode($user->id, $pending['provider'], $pending['id'], (string) $pending['name']);
+                    $url = route('auth.social.link.confirm', ['token' => $token]);
+                    $providerName = (string) $pending['name'];
+                    $subject = $this->t('ยืนยันการผูกบัญชี ' . ucfirst($pending['provider']), 'Confirm linking your ' . ucfirst($pending['provider']) . ' account');
+                } else {
+                    $token = $tokens->encodeLogin($user->id);
+                    $url = route('auth.email.confirm', ['token' => $token]);
+                    $providerName = '';
+                    $subject = $this->t('ลิงก์เข้าสู่ระบบ', 'Your sign-in link');
+                }
                 $html = view('emails.social_link', [
                     'name' => $user->name,
-                    'providerName' => (string) $pending['name'],
-                    'url' => route('auth.social.link.confirm', ['token' => $token]),
+                    'providerName' => $providerName,
+                    'provider' => $pending['provider'] ?? '',
+                    'url' => $url,
                     'minutes' => SocialLinkToken::TTL_MINUTES,
                     'en' => $this->en(),
+                    'login' => !$pending,
                 ])->render();
 
-                (new EmailService())->sendemail(
-                    $html,
-                    $user->email,
-                    $this->t('ยืนยันการผูกบัญชี LINE', 'Confirm linking your LINE account')
-                );
+                (new EmailService())->sendemail($html, $user->email, $subject);
             } catch (\Throwable $e) {
-                Log::error('Social link email failed: ' . $e->getMessage());
+                Log::error('Sign-in link email failed: ' . $e->getMessage());
             }
         }
 
@@ -412,6 +405,7 @@ class SocialAuthController extends Controller
 
         return view('auth.social_confirm', [
             'token' => $token,
+            'provider' => $data['provider'],
             'providerName' => $data['display_name'],
             'email' => $user->email,
         ]);
@@ -442,5 +436,49 @@ class SocialAuthController extends Controller
         Log::info("Social account linked: user {$user->id} ({$data['provider']})");
 
         return $this->loginAs($request, $user);
+    }
+
+    // เปิดจากลิงก์เข้าสู่ระบบทางอีเมล: แสดงหน้ายืนยันก่อน (สแกนลิงก์อัตโนมัติของอีเมลจะไม่ทำให้ลิงก์ถูกใช้ไปก่อน)
+    public function emailConfirmForm(Request $request, string $token, SocialLinkToken $tokens)
+    {
+        $data = $tokens->decodeLogin($token);
+        $user = $data ? User::find($data['user_id']) : null;
+        if (!$user || Cache::has($this->usedKey($data['id']))) {
+            return $this->fail($this->expiredLoginMessage());
+        }
+
+        return view('auth.email_login_confirm', ['token' => $token, 'email' => $user->email]);
+    }
+
+    public function emailConfirm(Request $request, SocialLogin $social, SocialLinkToken $tokens)
+    {
+        $request->validate(['token' => 'required|string|max:2000']);
+
+        $data = $tokens->decodeLogin($request->input('token'));
+        $user = $data ? User::find($data['user_id']) : null;
+        if (!$user) {
+            return $this->fail($this->expiredLoginMessage());
+        }
+        if (!$social->canLoginWithSocial($user)) {
+            return $this->fail($this->adminMessage());
+        }
+        // ใช้ได้ครั้งเดียว: Cache::add คืน false ถ้ามีคนใช้ลิงก์นี้ไปแล้ว
+        if (!Cache::add($this->usedKey($data['id']), 1, now()->addMinutes(SocialLinkToken::TTL_MINUTES + 5))) {
+            return $this->fail($this->expiredLoginMessage());
+        }
+
+        Log::info("Email link sign-in: user {$user->id}");
+
+        return $this->loginAs($request, $user);
+    }
+
+    private function usedKey(string $id): string
+    {
+        return 'email_login_used:' . $id;
+    }
+
+    private function expiredLoginMessage(): string
+    {
+        return $this->t('ลิงก์ไม่ถูกต้อง หมดอายุ หรือถูกใช้ไปแล้ว กรุณาขอลิงก์ใหม่', 'This link is invalid, expired or already used. Please request a new one.');
     }
 }

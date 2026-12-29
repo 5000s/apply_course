@@ -73,6 +73,10 @@ Route::middleware('guest')->group(function () {
 });
 Route::get('/auth/signup/{token}', [\App\Http\Controllers\SocialAuthController::class, 'signupConfirmForm'])->name('auth.social.signup.confirm');
 Route::post('/auth/signup/confirm', [\App\Http\Controllers\SocialAuthController::class, 'signupConfirm'])->middleware('throttle:10,1')->name('auth.social.signup.confirm.save');
+// ลิงก์เข้าสู่ระบบทางอีเมล (ใช้ได้ครั้งเดียว) | หน้าเข้าสู่ระบบด้วยรหัสผ่านสำหรับแอดมิน/editor
+Route::get('/auth/email/{token}', [\App\Http\Controllers\SocialAuthController::class, 'emailConfirmForm'])->name('auth.email.confirm');
+Route::post('/auth/email/confirm', [\App\Http\Controllers\SocialAuthController::class, 'emailConfirm'])->middleware('throttle:10,1')->name('auth.email.confirm.save');
+Route::get('/staff/login', [\App\Http\Controllers\Auth\LoginController::class, 'showStaffLoginForm'])->middleware('guest')->name('staff.login');
 Route::get('/auth/link/{token}', [\App\Http\Controllers\SocialAuthController::class, 'confirmForm'])->name('auth.social.link.confirm');
 Route::post('/auth/link/confirm', [\App\Http\Controllers\SocialAuthController::class, 'confirm'])->middleware('throttle:10,1')->name('auth.social.link.confirm.save');
 
