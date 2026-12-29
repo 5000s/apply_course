@@ -34,6 +34,19 @@ return [
         'cc' => env('CUTOFF_REPORT_CC', 'rachata.wkw@gmail.com'),
     ],
 
+    // เข้าสู่ระบบด้วย Google / LINE (ไม่ตั้งค่า = ซ่อนปุ่มและปิด route นั้น)
+    // Redirect URI ที่ต้องลงทะเบียนในคอนโซล: {APP_URL}/auth/google/callback และ {APP_URL}/auth/line/callback
+    'social_login' => [
+        'google' => [
+            'client_id' => env('GOOGLE_LOGIN_CLIENT_ID'),
+            'client_secret' => env('GOOGLE_LOGIN_CLIENT_SECRET'),
+        ],
+        'line' => [
+            'client_id' => env('LINE_LOGIN_CHANNEL_ID'),
+            'client_secret' => env('LINE_LOGIN_CHANNEL_SECRET'),
+        ],
+    ],
+
     'mailgun' => [
         'domain' => env('MAILGUN_DOMAIN'),
         'secret' => env('MAILGUN_SECRET'),
