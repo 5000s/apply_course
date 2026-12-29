@@ -118,6 +118,10 @@ class SocialAuthController extends Controller
             if (!$social->canLoginWithSocial($user)) {
                 return $this->fail($this->adminMessage());
             }
+            // จับคู่ด้วยอีเมลได้ (Google ยืนยันอีเมลแล้ว) → ผูก Google ID ไว้เลย ครั้งต่อไปยังเข้าได้แม้ศิษย์เปลี่ยนอีเมลในโปรไฟล์
+            if (!$linked) {
+                $this->bindSocial($user, $provider, (string) $identity['id'], (string) $identity['name']);
+            }
 
             return $this->loginAs($request, $user);
         }
