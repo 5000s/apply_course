@@ -21,7 +21,7 @@
                 <form method="POST" action="{{ route('auth.social.signup.confirm.save') }}">
                     @csrf
                     <input type="hidden" name="token" value="{{ $token }}">
-                    <button type="submit" class="btn btn-bodhi-green btn-lg w-100 fw-semibold">
+                    <button type="submit" class="btn btn-bodhi btn-lg w-100 fw-semibold">
                         {{ $en ? 'Confirm and continue' : 'ยืนยันและดำเนินการต่อ' }}
                     </button>
                 </form>

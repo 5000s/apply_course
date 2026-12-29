@@ -41,7 +41,7 @@
                             @error('email')<span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>@enderror
                         @endif
                     </div>
-                    <button type="submit" class="btn btn-bodhi-green btn-lg w-100 fw-semibold">
+                    <button type="submit" class="btn btn-bodhi btn-lg w-100 fw-semibold">
                         {{ $isGoogle ? ($en ? 'Continue' : 'ดำเนินการต่อ') : ($en ? 'Send confirmation link' : 'ส่งลิงก์ยืนยัน') }}
                     </button>
                 </form>

@@ -17,7 +17,7 @@
                     <div class="card-body d-flex flex-column">
                         <h2 class="h5">{{ $en ? 'New student' : 'ศิษย์ใหม่' }}</h2>
                         <p class="text-muted small">{{ $en ? 'I have never applied or joined a course.' : 'ไม่เคยสมัครหรือเข้าร่วมคอร์สมาก่อน' }}</p>
-                        <a href="{{ route('auth.social.new') }}" class="btn btn-bodhi-green w-100 fw-semibold">
+                        <a href="{{ route('auth.social.new') }}" class="btn btn-bodhi w-100 fw-semibold">
                             {{ $en ? 'Continue as new student' : 'ดำเนินการต่อ (ศิษย์ใหม่)' }}
                         </a>
                     </div>
